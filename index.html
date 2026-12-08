@@ -2801,7 +2801,7 @@ const NETH=()=>NET.on&&NET.host&&state!=='title'&&NET.game;      // I am hosting
 const NETC=()=>NET.on&&!NET.host&&state!=='title'&&NET.game;     // I am a guest in a running game
 const COLS=['#ff5a5a','#ff9a3a','#ffb347','#ff7a3a','#8ff3ff','#ffd24a','#7dffb0','#ff5ad0','#b9a0ff','#7fe9ff','#ffffff','#a99cff','#ffb0a0','#ff8a5a','#9fe8ff','#5cf0a0'];
 const COLI=c=>{const i=COLS.indexOf(c);return i<0?0:i;};
-const SEATS_FOR=m=>m.type==='crew'?['captain','gunner','overseer','engineer']:['captain','gunner'];
+const SEATS_FOR=m=>m.gx?gxNetSeats():m.type==='crew'?['captain','gunner','overseer','engineer']:['captain','gunner'];
 const SEATLBL=(m,k)=>m&&m.type==='crew'?SEATN[k]:({captain:'PILOT',gunner:'GUNNER'})[k];
 function localIn(){return{U:!!(keys.KeyW||keys.ArrowUp),D:!!(keys.KeyS||keys.ArrowDown),L:!!(keys.KeyA||keys.ArrowLeft),R:!!(keys.KeyD||keys.ArrowRight),B:!!(keys.ShiftLeft||keys.ShiftRight),Sp:!!keys.Space,mx:mouse.wx,my:mouse.wy,down:mouse.down,tab:crew&&crew.etab};}
 function packIn(){const i=localIn();return{b:(i.U?1:0)|(i.D?2:0)|(i.L?4:0)|(i.R?8:0)|(i.B?16:0)|(i.Sp?32:0)|(i.down?64:0),x:Math.round(i.mx),y:Math.round(i.my),t:i.tab||''};}
@@ -2858,7 +2858,7 @@ function netOpen(){let d=$('ovNet');if(!d){d=document.createElement('div');d.id=
     d.addEventListener('click',netClick);d.addEventListener('input',e=>{if(e.target.id==='netNm'){NET.nm=e.target.value.slice(0,16);try{localStorage.setItem('ahodNick',NET.nm);}catch(_){}if(NET.lobby)NET.lobby.presence({nm:NET.nm}).catch(()=>{});}});}
   if(!NET.nm){try{NET.nm=localStorage.getItem('ahodNick')||'';}catch(_){}}d.hidden=false;netRender();}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);}
-const NETMIS=()=>MISSIONS.map((m,i)=>[m,i]).filter(([m])=>(m.type==='crew'||m.type==='campaign')&&!m.gx);
+const NETMIS=()=>MISSIONS.map((m,i)=>[m,i]).filter(([m])=>(m.type==='crew'||m.type==='campaign')&&(!m.gx||gxHostOk()));
 function netRender(){const d=$('ovNet');if(!d||d.hidden)return;const L=NET.lobby,box=s=>`<div style="background:#0a1224;border:1px solid #3a5a8a;border-radius:14px;padding:22px;width:min(720px,94vw);max-height:90vh;overflow:auto">${s}</div>`;
   const btn=(id,t,c='#4fd8ff',extra='')=>`<button data-a="${id}" ${extra} style="cursor:pointer;background:#101a30;border:2px solid ${c};border-radius:9px;color:#e6f0ff;padding:10px 16px;font:700 13px Orbitron,sans-serif;margin:4px">${t}</button>`;
   if(!L&&!NET.room){d.innerHTML=box(`<div style="font:700 20px Orbitron;margin-bottom:6px">MULTIPLAYER</div><div style="font-size:14px;line-height:1.5;color:#cfe3ff">${NET.checked?'Multiplayer can\'t connect in this window.':'Connecting to multiplayer…'}</div>${NET.checked?`<div style="font-size:13px;line-height:1.6;color:#9aa6c0;margin-top:10px">To play together, every player must:<br>• be <b>signed in</b> to claude.ai,<br>• open the game from a <b>direct invite</b> (not the public link), and<br>• have <b>Editor</b> or <b>Contributor</b> access.<br>The game's owner adds people with the page's <b>Share</b> menu → invite by email.</div>`:''}<div style="margin-top:16px">${btn('retry','Try again','#4fd8ff')}${btn('close','Close','#7d8db0')}</div>`);return;}
@@ -2872,7 +2872,7 @@ function netRender(){const d=$('ovNet');if(!d||d.hidden)return;const L=NET.lobby
   let h=`<div style="display:flex;justify-content:space-between;align-items:center"><div style="font:700 20px Orbitron">GAME ${esc(NET.code.toUpperCase())}</div><div style="color:#9aa6c0;font-size:13px">${NET.host?'You are the host':'Waiting for the host to launch'}</div></div>
     <div style="color:#9aa6c0;font-size:13px;margin:6px 0 14px">Share the code <b style="color:#ffd24a;font-family:Orbitron;letter-spacing:3px">${esc(NET.code.toUpperCase())}</b>. Players: ${peers.length}/4.</div>`;
   h+=`<div style="font:700 13px Orbitron;color:#9fe8ff;margin-bottom:6px">MISSION</div>`;
-  if(NET.host){h+=`<select id="netMis" style="background:#05080f;color:#fff;border:1px solid #3a5a8a;padding:8px;border-radius:6px;font-size:14px;width:100%">${NETMIS().map(([x,i])=>`<option value="${i}" ${i===sel?'selected':''}>${esc(x.id)}: ${esc(x.name)}${x.type==='crew'?' · 4 seats':' · Pilot + Gunner'}</option>`).join('')}</select>`;
+  if(NET.host){h+=`<select id="netMis" style="background:#05080f;color:#fff;border:1px solid #3a5a8a;padding:8px;border-radius:6px;font-size:14px;width:100%">${NETMIS().map(([x,i])=>`<option value="${i}" ${i===sel?'selected':''}>${x.gx?'★ GALAXY CO-OP · your ship: '+esc(gx?GXSHIPS[gx.ship].n+' at '+SOLI(gx.lastDock).n+' · '+SH().seats+' seats':''):esc(x.id)+': '+esc(x.name)+(x.type==='crew'?' · 4 seats':' · Pilot + Gunner')}</option>`).join('')}</select>`;
     if(m&&m.type==='campaign')h+=`<div style="margin-top:8px">${['easy','medium','hard'].map(k=>btn('diff-'+k,m.diffs[k].name,k===diff?'#ffd24a':'#3a5a8a')).join('')}</div>`;}
   else h+=`<div style="font-size:15px">${m?`${esc(m.id)}: ${esc(m.name)}${m.type==='campaign'&&hostP.presence.diff?' · '+esc(hostP.presence.diff):''}`:'Host is choosing…'}</div>`;
   h+=`<div style="font:700 13px Orbitron;color:#9fe8ff;margin:16px 0 6px">PICK YOUR SEAT</div><div style="display:flex;flex-wrap:wrap">${seats.map(k=>{const who=peers.filter(p=>p.presence.seat===k).map(p=>p.presence.nm||'Player');return btn('seat-'+k,`${SEATLBL(m,k)}${who.length?' · '+esc(who.join(', ')):''}`,myS===k?'#5cf0a0':who.length?'#ff9a3a':'#3a5a8a');}).join('')}</div>`;
@@ -3266,10 +3266,10 @@ const SOL=[
  {id:'maw',n:'The Maw · Jacob Gate',body:'Micro black holes',mx:.94,my:.22,w:[6400,4400],rocks:22,ore:['plat'],oreN:8,wrecks:3,pir:1,danger:2,holes:[[2000,1500],[4300,1200],[3100,3100],[5200,3300]],
   st:{n:'Gate Chapel',fac:'Viatores',x:900,y:3600,ships:[],mods:[],chapel:true},
   jp:[[700,700]],gate:{x:5600,y:2200},lore:'A cluster of micro black holes used for pilot trials, guarding the Jacob Gate out of Sol. The gate is known, but locked.'}];
-const SOLI=id=>SOL.find(s=>s.id===id);
+const SOLI=id=>SOL.find(s=>s.id===id)||HOLLIS.find(s=>s.id===id);
 const GALAXY=[
  {n:'Sol',x:.48,y:.55,on:1,d:'Home. Mars, the Moon and the old Cradle.'},
- {n:'Hollis',x:.62,y:.40,lock:'Through the Jacob Gate · arrives in Stage 3',d:'Where Admiral Kade held the gate open for six minutes. A colony in ruins.'},
+ {n:'Hollis',x:.62,y:.40,lock:'Through the Jacob Gate · open it at the Gate Chapel in the Maw',d:'Where Admiral Kade held the gate open for six minutes. A colony in ruins.'},
  {n:'Kessa',x:.78,y:.30,lock:'Locked',d:'Colony world under Red Drift blockade.'},{n:'Proxima Haven',x:.66,y:.62,lock:'Locked',d:'The first colony beyond Sol.'},
  {n:'Barnard\'s Reach',x:.36,y:.34,lock:'Locked',d:'Frozen mining moons, Ledger League territory.'},{n:'Wolf Crossing',x:.26,y:.56,lock:'Locked',d:'A trading hub where every faction meets.'},
  {n:'Lalande Drift',x:.30,y:.78,lock:'Locked',d:'Red Drift home waters. Mags Corrow\'s fleet hides here.'},{n:'Tau Ceti Fields',x:.52,y:.80,lock:'Locked',d:'Gas giants rich in fuel.'},
@@ -3324,7 +3324,7 @@ const _eng2Update0=eng2Update;eng2Update=function(dt){if(M&&M.gx&&gxSeats()<4)re
 function gxBuildSector(id,how){const S=SOLI(id),Mx=MISSIONS[GXI];gx.visits[id]=(gx.visits[id]||0)+1;
   Object.assign(Mx,{name:S.n,seed:(id.length*7919+gx.visits[id]*104729)%99991+1,world:S.w,rocks:S.rocks,holes:S.holes||null,missiles:gx.missiles,shield:false,
     keep:[...(S.st?[[S.st.x,S.st.y,520]]:[]),...S.jp.map(p=>[p[0],p[1],380]),...(S.gate?[[S.gate.x,S.gate.y,420]]:[])],mines:S.danger>=2?10:0,mineDmg:25});
-  const p=how==='dock'&&S.st?[S.st.x+260,S.st.y,0]:[S.jp[0][0],S.jp[0][1],Math.atan2(S.w[1]/2-S.jp[0][1],S.w[0]/2-S.jp[0][0])];Mx.start=p;
+  const p=how==='dock'&&S.st?[S.st.x+260,S.st.y,0]:how==='gate'&&S.gate?[S.gate.x+260,S.gate.y,0]:[S.jp[0][0],S.jp[0][1],Math.atan2(S.w[1]/2-S.jp[0][1],S.w[0]/2-S.jp[0][0])];Mx.start=p;
   Mx.postX=function(){gxPost(S);};}
 function gxPost(S){const r=rng(M.seed+7);
   gxs={S,id:S.id,st:S.st?{x:S.st.x,y:S.st.y,r:230,rot:0,cd:0,beam:null}:null,jp:S.jp.map(p=>({x:p[0],y:p[1],r:150})),gate:S.gate?{x:S.gate.x,y:S.gate.y,r:200}:null,
@@ -3348,7 +3348,7 @@ function gxTargets(){const t=[];if(gxs.st)t.push({x:gxs.st.x,y:gxs.st.y,l:gxs.S.
   if(gxs.gate)t.push({x:gxs.gate.x,y:gxs.gate.y,l:'Jacob Gate'});
   const w=gxs.wrecks.filter(w=>!w.looted).sort((a,b)=>dist(a,ship)-dist(b,ship))[0];if(w)t.push({x:w.x,y:w.y,l:w.item?'Mission wreck':'Nearest wreck'});
   const o=rocks.filter(o=>o.ore).sort((a,b)=>dist(a,ship)-dist(b,ship))[0];if(o)t.push({x:o.x,y:o.y,l:'Nearest ore'});return t;}
-function gxUpdate(dt){if(!gxs||state!=='play')return;const s=ship,S=gxs.S,hold=keys.KeyR;
+function gxUpdate(dt){if(!gxs||state!=='play')return;const s=ship,S=gxs.S,hold=gxKey('R');
   if(gxs.st)gxs.st.rot+=dt*.12;gxs.lineT-=dt;
   if(gxs.lineT<0&&!gxs.said){gxs.said=1;const L={anchor:'Okafor: "Tranquility traffic, Lantern is clear. Fly safe."',saturn:'Crew: "Graveyard sensors are lit up. That\'s a lot of Red Drift."',maw:'Crew: "The Maw has eaten better ships than ours. Respect the gravity."',ceres:'Raider: "Ha! Viatores sent a bathtub with guns."'}[S.id];if(L)toast(L);}
   // interaction range
@@ -3384,15 +3384,15 @@ function gxUpdate(dt){if(!gxs||state!=='play')return;const s=ship,S=gxs.S,hold=k
   if(s.cloakT>0)s.shield=Math.max(0,s.shield-25*dt);
   if(LO.leech&&s.shield<s.shieldMax&&s.sinceHit>2&&s.hull>s.hullMax*.3)s.hull-=1.2*dt;
   // jump points, the Jacob Gate, the Fold Drive
-  const inJ=gxs.jp.some(j=>dist(s,j)<j.r),J=keys.KeyJ;
+  const inJ=gxs.jp.some(j=>dist(s,j)<j.r),J=gxKey('J'),inG=gxs.gate&&gx.flags.gate&&dist(s,gxs.gate)<gxs.gate.r;
   if(J&&inJ){gxs.jT+=dt;if(gxs.jT>.05&&gxs.jT-dt<=.05){sfx(160,1.6,'sawtooth',.05,600);toast('Spooling the Fold: hold J');}if(gxs.jT>=1.6){gxs.jT=0;gxOpenMap('jump');return;}}
-  else if(J&&hasMod('hyper')){gxs.fold+=dt;if(gxs.fold>.05&&gxs.fold-dt<=.05){sfx(120,4,'sawtooth',.05,900);toast('Fold Drive charging: hold J for 4 seconds');}if(gxs.fold>=4){gxs.fold=0;gxOpenMap('fold');return;}}
-  else{if(gxs.jT>0||gxs.fold>0){gxs.jT=0;gxs.fold=0;}if(J&&!inJ&&!gxs.jwarn){gxs.jwarn=1;toast('Fly into a jump point (blue ring) and hold J. A Fold Drive lets you jump anywhere.',true);setTimeout(()=>gxs&&(gxs.jwarn=0),3000);}}
+  else if(J&&hasMod('hyper')&&!inG){gxs.fold+=dt;if(gxs.fold>.05&&gxs.fold-dt<=.05){sfx(120,4,'sawtooth',.05,900);toast('Fold Drive charging: hold J for 4 seconds');}if(gxs.fold>=4){gxs.fold=0;gxOpenMap('fold');return;}}
+  else{if(gxs.jT>0||gxs.fold>0){gxs.jT=0;gxs.fold=0;}if(J&&!inJ&&!inG&&!gxs.jwarn){gxs.jwarn=1;toast('Fly into a jump point (blue ring) and hold J. A Fold Drive lets you jump anywhere.',true);setTimeout(()=>gxs&&(gxs.jwarn=0),3000);}}
   if(gxs.gate&&dist(s,gxs.gate)<gxs.gate.r&&!gxs.gwarn){gxs.gwarn=1;setTimeout(()=>gxs&&(gxs.gwarn=0),5000);
-    toast(gx.flags.gate?'The Jacob Gate hums, open and waiting. Hollis arrives in Stage 3.':'The Jacob Gate is locked. Someone at the Gate Chapel may know why.',!gx.flags.gate);}
+    toast(gx.flags.gate?'The Jacob Gate hums, open and waiting. Hold J inside it to cross.':'The Jacob Gate is locked. Someone at the Gate Chapel may know why.',!gx.flags.gate);}
   gx.missiles=ship.missiles;gx.hull=ship.hull;}
 function gxObjective(){if(!gxs)return'';const m=gx.missions.find(m=>!m.done);const nav=gxTargets()[gxs.nav%Math.max(1,gxTargets().length)];
-  let t=`${gxs.S.n}${gxs.S.danger>=3?' · DANGER':''}`;if(m)t+=` · ${m.title}: `+(m.type==='bounty'?`${m.have||0}/${m.n} raiders in ${SOLI(m.sector).n}`:m.type==='salvage'?`${gx.cargo[m.item]||0}/${m.n} ${GOODS[m.item].n} (${SOLI(m.sector).n})`:m.type==='deliver'?`deliver to ${SOLI(m.to).st.n}`:m.type==='mining'?`${gx.cargo[m.item]||0}/${m.n} ${GOODS[m.item].n}`:'');
+  let t=`${gxs.S.n}${gxs.S.danger>=3?' · DANGER':''}`;if(m)t+=` · ${m.title}: `+(m.type==='bounty'?`${m.have||0}/${m.n} raiders in ${SOLI(m.sector).n}`:m.type==='salvage'?`${gx.cargo[m.item]||0}/${m.n} ${GOODS[m.item].n} (${SOLI(m.sector).n})`:m.type==='deliver'?`deliver to ${SOLI(m.to).st.n}`:m.type==='mining'?`${gx.cargo[m.item]||0}/${m.n} ${GOODS[m.item].n}`:m.type==='boss'?`defeat the Red Hand in ${SOLI(m.sector).n}`:m.type==='visit'?`dock at ${SOLI(m.to).st.n}`:'');
   if(gxs.near){const k=gxs.near.k;t+=` · hold R to ${k==='dock'?'dock':k==='wreck'?'salvage':'mine'}${gxs.hold>0?` ${Math.round(gxs.hold/(k==='dock'?1:k==='wreck'?2.4:(hasMod('mlaser')?1:2)/(SH().mine||1))*100)}%`:''}`;}
   if(gxs.fold>0)t+=` · FOLD ${Math.round(gxs.fold/4*100)}%`;if(gxs.jT>0)t+=` · JUMP ${Math.round(gxs.jT/1.6*100)}%`;
   if(seat!=='captain'&&nav)t+=` · autopilot: ${nav.l} (N)`;return t;}
@@ -3410,7 +3410,7 @@ function gxMine(o){const n=o.oreN||2,q=addCargo(o.ore,n);if(!q){toast('Cargo hol
   boom(o.x,o.y,Math.min(40,o.r),'#c8b090');toast(`+${q} ${GOODS[o.ore].n}${q<n?' (hold full)':''}`);sfx(500,.2,'triangle',.06,250);
   const m=gx.missions.find(m=>m.type==='mining'&&!m.done&&m.item===o.ore);if(m&&(gx.cargo[o.ore]||0)>=m.n)toast(`${m.title}: you have enough. Return to ${SOLI(m.at).st.n}`);gxSave();}
 function gxComplete(m){m.done=true;gx.cr+=m.reward;toast(`Mission complete: ${m.title} · +₡${m.reward}`);sfx(520,.2,'sine',.08);setTimeout(()=>sfx(780,.3,'sine',.07),120);
-  if(m.story)gx.story=Math.max(gx.story,STORY.findIndex(s=>s.id===m.id)+1);gx.missions=gx.missions.filter(x=>!x.done);gxSave();}
+  if(m.story){gx.story=Math.max(gx.story,STORY.findIndex(s=>s.id===m.id)+1);gx.offers={};}gx.missions=gx.missions.filter(x=>!x.done);gxSave();}
 // AI pilot in the galaxy: fly to the selected target, fight back when raiders close in
 const _pilot0=pilot;pilot=function(dt){if(!(M&&M.gx&&gxs))return _pilot0(dt);const s=ship;let tg=null,bd=650;for(const e of enemies)if(e.on&&!e.dead){const d=dist(e,s);if(d<bd){bd=d;tg=e;}}
   const T=gxTargets(),nav=T[gxs.nav%Math.max(1,T.length)];let gxp,gyp,stop=false;
@@ -3468,7 +3468,7 @@ const _update1=update;update=function(dt){_update1(dt);if(M&&M.gx&&state==='play
 const _die1=die;die=function(why){if(!(M&&M.gx))return _die1(why);if(state!=='play')return;state='dead';ship.hull=0;boom(ship.x,ship.y,90,'#ff9a4a');sfx(90,1.2,'sawtooth',.12,-60);
   setTimeout(()=>{const lost=cargoUsed();gx.cargo={};gx.hull=null;gx.missiles=Math.min(gx.missiles,missileCap());gx.at=gx.lastDock;gxSave();
     gxModal('Ship lost',`Okafor: "Nobody gets left behind. Pull them out and try again."<br><br>A Viatores tug hauled your crew and hull back to <b>${esc(SOLI(gx.lastDock).st.n)}</b>. ${lost?`Your cargo (${lost}) is gone.`:''} Credits and modules are safe.`,'Back to the station',()=>gxDock(gx.lastDock,true));},1400);};
-const _finish1=finish;finish=function(){if(M&&M.gx){if(gxs&&gxs.dest){const d=gxs.dest;gxEnter(d,'jump');}return;}_finish1();};
+const _finish1=finish;finish=function(){if(M&&M.gx){if(gxs&&gxs.dest){const d=gxs.dest;gxEnter(d,gxs.destHow||'jump');}return;}_finish1();};
 const _toHangar1=toHangar;toHangar=function(){if(M&&M.gx){['ovPause','ovResult','ovDead'].forEach(o=>show(o,false));if(gxs){gx.missiles=ship.missiles;gx.hull=ship.hull;}gx.at=gx.lastDock;gxSave();menuSrc='sp';menuOpen('sp');return;}
   if(menuSrc==='gxsim'){['ovPause','ovResult','ovDead'].forEach(o=>show(o,false));forcePractice=false;const now=totalStars(),gain=Math.max(0,now-gxPrevBest);if(gain){gx.cr+=gain*150;toast(`Sim Hangar: +${gain} star${gain>1?'s':''} · +₡${gain*150}`);}menuSrc='gx';gxSave();gxDock(gx.at,true,'sim');return;}
   _toHangar1();};
@@ -3513,16 +3513,17 @@ function gxDock(id,quiet,tab){const S=SOLI(id);if(!S||!S.st){gxEnter(id,'jump');
   for(const m of gx.missions.slice()){if(m.done)continue;
     if(m.type==='salvage'&&(m.turnIn||m.at)===id&&(gx.cargo[m.item]||0)>=m.n){gx.cargo[m.item]-=m.n;if(!gx.cargo[m.item])delete gx.cargo[m.item];gxComplete(m);}
     else if(m.type==='deliver'&&m.to===id&&(gx.cargo.parcel||0)>0){gx.cargo.parcel--;if(!gx.cargo.parcel)delete gx.cargo.parcel;gxComplete(m);}
+    else if(m.type==='visit'&&m.to===id)gxComplete(m);
     else if(m.type==='mining'&&m.at===id&&(gx.cargo[m.item]||0)>=m.n){gx.cargo[m.item]-=m.n;if(!gx.cargo[m.item])delete gx.cargo[m.item];gxComplete(m);}}
   if(!gx.offers[id]||gx.offers[id].t<(gx.visits[id]||0)||!gx.offers[id].list.length)gx.offers[id]={t:(gx.visits[id]||0)+1,list:gxGenOffers(id)};
   gxTab=tab||'missions';$('ovGx').hidden=false;gxRenderDock();gxSave();
   if(id==='anchor'&&!gx.met.okafor){gx.met.okafor=1;gxSave();gxModal('Tranquility Anchor · 2350','Commander Hanna Okafor meets you on the flight deck.<br><br><i>"The Viatores are stretched thin, so the Academy is graduating you early. You get the oldest ship in the yard: the <b>Lantern</b>. Slow, stubborn, handles like a cargo crate. Bring her back in one piece."</i><br><br>Take a mission from the board, outfit your ship, then <b>Launch</b>. Out in space: hold <b>R</b> to dock, salvage wrecks and mine ore. Fly into a <b>jump point</b> and hold <b>J</b> to pick another sector.','Aye, Commander');}}
 function gxGenOffers(id){const out=[],S=SOLI(id);
   const st=STORY[gx.story];if(st&&st.at===id&&!gx.missions.some(m=>m.id===st.id))out.push(Object.assign({story:1},st));
-  const others=SOL.filter(s=>s.id!==id),rnd=a=>a[Math.random()*a.length|0];
+  const others=SYS(gxSysOf(id)).filter(s=>s.id!==id),rnd=a=>a[Math.random()*a.length|0];
   for(let i=0;i<3;i++){const T=rnd(['bounty','bounty','salvage','deliver','mining']);const sec=rnd(others.concat([S]));const dg=sec.danger;
     if(T==='bounty'&&sec.pir>0){const n=2+(Math.random()*3|0)+dg;out.push({id:'b'+Date.now()+i,type:'bounty',title:`Bounty: ${SOLI(sec.id).n}`,giver:S.st.fac,sector:sec.id,n,reward:200*n+dg*300,text:`Red Drift raiders are hitting traffic in ${sec.n}. Destroy ${n} of them. Paid on the spot.`});}
-    else if(T==='deliver'){const to=rnd(SOL.filter(s=>s.st&&s.id!==id));out.push({id:'d'+Date.now()+i,type:'deliver',title:`Courier run to ${to.st.n}`,giver:S.st.fac,to:to.id,n:1,reward:350+to.danger*250,text:`Carry a sealed parcel to ${to.st.n}. Takes 1 cargo space. Don't ask what's in it.`});}
+    else if(T==='deliver'){const to=rnd(SYS(gxSysOf(id)).filter(s=>s.st&&s.id!==id));out.push({id:'d'+Date.now()+i,type:'deliver',title:`Courier run to ${to.st.n}`,giver:S.st.fac,to:to.id,n:1,reward:350+to.danger*250,text:`Carry a sealed parcel to ${to.st.n}. Takes 1 cargo space. Don't ask what's in it.`});}
     else if(T==='mining'){const ore=rnd(['iron','ice','plat']);const n=ore==='plat'?6:10;out.push({id:'m'+Date.now()+i,type:'mining',title:`Contract: ${n} ${GOODS[ore].n}`,giver:S.st.fac,at:id,item:ore,n,reward:Math.round(n*GOODS[ore].p*2.2),text:`Bring ${n} ${GOODS[ore].n} back here. ${ore==='iron'?'Mars and the Moon have iron rocks.':ore==='ice'?'Jupiter and Saturn have ice.':'Ceres, Saturn and the Maw have platinum.'}`});}
     else if(T==='salvage'&&sec.id!==id){const n=2;out.push({id:'s'+Date.now()+i,type:'salvage',title:`Recover courier pods in ${sec.n}`,giver:S.st.fac,sector:sec.id,item:'pod',n,turnIn:id,reward:500+dg*400,text:`A courier went down in ${sec.n}. Recover ${n} courier pods from the marked wrecks and bring them here.`});}}
   return out.slice(0,4);}
@@ -3576,12 +3577,13 @@ function gxTabHtml(){const id=gx.at,S=SOLI(id),St=S.st,sh=SH();
       `<div class="gxrow" style="margin-top:12px"><button class="gxb pri" data-g="undock">🚀 Launch as ${SEATN[gx.seat]}</button></div>`;}
   return'';}
 function gxProgress(m){if(m.type==='bounty')return`${m.have||0}/${m.n} raiders in ${SOLI(m.sector).n}`;if(m.type==='salvage')return`${gx.cargo[m.item]||0}/${m.n} ${GOODS[m.item].n} · bring to ${SOLI(m.turnIn||m.at).st.n}`;
-  if(m.type==='deliver')return`Deliver to ${SOLI(m.to).st.n}`;if(m.type==='mining')return`${gx.cargo[m.item]||0}/${m.n} ${GOODS[m.item].n} · bring here`;return'';}
+  if(m.type==='deliver')return`Deliver to ${SOLI(m.to).st.n}`;if(m.type==='visit')return`Dock at ${SOLI(m.to).st.n}`;if(m.type==='boss')return`Defeat the Red Hand in ${SOLI(m.sector).n}`;if(m.type==='mining')return`${gx.cargo[m.item]||0}/${m.n} ${GOODS[m.item].n} · bring here`;return'';}
 $('ovGx').addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb){SND.ui();gxTab=tb.dataset.tab;gxRenderDock();return;}
   const b=e.target.closest('[data-g]');if(!b||b.disabled)return;const g=b.dataset.g,k=b.dataset.k,i=+b.dataset.i;SND.ui();const sh=SH();
   if(g==='take'){const o=gx.offers[gx.at].list.find(m=>m.id===k);if(!o)return;
-    if(o.type==='story'){gx.offers[gx.at].list=gx.offers[gx.at].list.filter(m=>m!==o);gx.story=Math.max(gx.story,STORY.findIndex(s=>s.id===o.id)+1);gx.cr+=o.reward;gx.flags.gate=1;gxSave();gxRenderDock();
-      gxModal('The Creed at the Gate',`Father Mbeki reads the Creed over the open channel while the gate's ring lights up, one segment at a time.<br><br><i>"...of all things visible and invisible."</i><br><br><b>The Jacob Gate is open.</b> +₡${o.reward}<br><br>Hollis, the next system, arrives in <b>Stage 3</b>. Until then, Sol is yours to explore.`,'Amen');return;}
+    if(o.type==='story'&&o.id!=='s4'){gxStoryEnd(o);return;}
+    if(o.type==='story'){gx.offers[gx.at].list=gx.offers[gx.at].list.filter(m=>m!==o);gx.story=Math.max(gx.story,STORY.findIndex(s=>s.id===o.id)+1);gx.cr+=o.reward;gx.flags.gate=1;gx.offers={};gx.offers[gx.at]={t:(gx.visits[gx.at]||0)+1,list:gxGenOffers(gx.at)};gxSave();gxRenderDock();
+      gxModal('The Creed at the Gate',`Father Mbeki reads the Creed over the open channel while the gate's ring lights up, one segment at a time.<br><br><i>"...of all things visible and invisible."</i><br><br><b>The Jacob Gate is open.</b> +₡${o.reward}<br><br>Launch, fly into the gate and hold <b>J</b> to cross to <b>Hollis</b>. Father Mbeki has one more request on the board.`,'Amen');return;}
     if(o.type==='deliver'&&!addCargo('parcel',1)){toast('No cargo space for the parcel',true);return;}
     gx.missions.push(Object.assign({},o,{have:0}));gx.offers[gx.at].list=gx.offers[gx.at].list.filter(m=>m!==o);gxSave();gxRenderDock();return;}
   if(g==='drop'){const m=gx.missions.find(m=>m.id===k);if(m&&m.type==='deliver'&&gx.cargo.parcel){gx.cargo.parcel--;if(!gx.cargo.parcel)delete gx.cargo.parcel;}gx.missions=gx.missions.filter(m=>m.id!==k);gxSave();gxRenderDock();return;}
@@ -3608,17 +3610,17 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('#ovGx canvas
 let gxMapMode='view',gxMapSel=null,gxMapView='sys';
 function gxOpenMap(mode){gxMapMode=mode;gxMapSel=null;gxMapView='sys';if(state==='play'){state='gxmap';}$('ovMap').hidden=false;gxRenderMap();}
 function gxRenderMap(){const d=$('ovMap'),canWarp=gxMapMode==='jump'||gxMapMode==='fold',cur=gx.at;
-  const nodes=SOL.map(s=>{const act=gx.missions.some(m=>m.sector===s.id||m.to===s.id||m.turnIn===s.id),dg=s.danger;return`<g data-s="${s.id}" style="cursor:pointer"><circle cx="${s.mx*1000}" cy="${s.my*560}" r="${s.id==='saturn'||s.id==='jupiter'?26:18}" fill="${{anchor:'#b8bcc8',mars:'#e07a4a',ceres:'#8a8478',jupiter:'#e8c79a',saturn:'#ead6a0',maw:'#1a1030'}[s.id]}" stroke="${gxMapSel===s.id?'#fff':dg>=3?'#ff5a5a':'#4fd8ff'}" stroke-width="${gxMapSel===s.id?4:2}"/>
+  const nodes=SYS(gxSysOf(cur)).map(s=>{const act=gx.missions.some(m=>m.sector===s.id||m.to===s.id||m.turnIn===s.id),dg=s.danger;return`<g data-s="${s.id}" style="cursor:pointer"><circle cx="${s.mx*1000}" cy="${s.my*560}" r="${s.id==='saturn'||s.id==='jupiter'||s.id==='colony'?26:18}" fill="${SECCOL[s.id]||s.col}" stroke="${gxMapSel===s.id?'#fff':dg>=3?'#ff5a5a':'#4fd8ff'}" stroke-width="${gxMapSel===s.id?4:2}"/>
     ${s.id===cur?`<circle cx="${s.mx*1000}" cy="${s.my*560}" r="36" fill="none" stroke="#5cf0a0" stroke-dasharray="6 5"/>`:''}${act?`<text x="${s.mx*1000+22}" y="${s.my*560-20}" fill="#ffd24a" font-size="18">★</text>`:''}
     <text x="${s.mx*1000}" y="${s.my*560+50}" fill="${dg>=3?'#ff8a8a':'#cfe3ff'}" font-size="15" text-anchor="middle" font-family="Orbitron">${esc(s.n.split(' · ')[0])}</text>${dg>=3?`<text x="${s.mx*1000}" y="${s.my*560+68}" fill="#ff5a5a" font-size="12" text-anchor="middle">DANGER</text>`:''}</g>`;}).join('');
   const orbits=[180,330,470,620,780,900].map(r=>`<circle cx="-80" cy="300" r="${r}" fill="none" stroke="rgba(79,170,255,.12)"/>`).join('');
   const sys=`<svg viewBox="0 0 1000 560" style="width:100%;height:100%"><defs><radialGradient id="sun"><stop offset="0" stop-color="#fff6c0"/><stop offset=".5" stop-color="#ffb347"/><stop offset="1" stop-color="rgba(255,120,40,0)"/></radialGradient></defs><circle cx="-80" cy="300" r="170" fill="url(#sun)"/>${orbits}
-    <text x="20" y="40" fill="#9fe8ff" font-family="Orbitron" font-size="22">SOL SYSTEM</text>${nodes}</svg>`;
+    <text x="20" y="40" fill="#9fe8ff" font-family="Orbitron" font-size="22">${gxSysOf(cur)==='sol'?'SOL':'HOLLIS'} SYSTEM</text>${nodes}</svg>`;
   const gal=`<svg viewBox="0 0 1000 560" style="width:100%;height:100%"><text x="20" y="40" fill="#9fe8ff" font-family="Orbitron" font-size="22">GALAXY MAP</text>${GLINKS.map(([a,b])=>`<line x1="${GALAXY[a].x*1000}" y1="${GALAXY[a].y*560}" x2="${GALAXY[b].x*1000}" y2="${GALAXY[b].y*560}" stroke="rgba(79,170,255,.25)" stroke-dasharray="${a===0&&b===1&&gx.flags.gate?'0':'6 6'}"/>`).join('')}
     ${GALAXY.map((g,i)=>`<g data-gal="${i}" style="cursor:pointer"><circle cx="${g.x*1000}" cy="${g.y*560}" r="${g.on?14:9}" fill="${g.on?'#ffd24a':i===1&&gx.flags.gate?'#ffe08a':'#2a3a5a'}" stroke="${gxMapSel==='g'+i?'#fff':'#4fd8ff'}"/><text x="${g.x*1000}" y="${g.y*560+30}" fill="${g.on?'#fff':'#8a9ab8'}" font-size="14" text-anchor="middle" font-family="Orbitron">${esc(g.n)}</text>${g.on?'':`<text x="${g.x*1000}" y="${g.y*560+46}" fill="#6a7a98" font-size="11" text-anchor="middle">🔒</text>`}</g>`).join('')}</svg>`;
   let info='';if(gxMapView==='sys'){const s=SOLI(gxMapSel||cur);info=`<div class="gxh" style="font-size:16px">${esc(s.n)}</div><p class="gxsub">${esc(s.lore)}</p><p class="gxk">${s.st?`Station: ${esc(s.st.n)} (${esc(s.st.fac)})`:'No station'} · Ore: ${s.ore.map(o=>GOODS[o].n).join(', ')} · Pirate threat: ${'●'.repeat(Math.ceil(s.pir))||'low'}</p>
       ${canWarp?`<button class="gxb pri" data-m2="warp" ${gxMapSel&&gxMapSel!==cur?'':'disabled'}>Fold to ${gxMapSel&&gxMapSel!==cur?esc(SOLI(gxMapSel).n.split(' · ')[0]):'…'}</button>`:`<p class="gxk">${state==='docked'?'Launch, then fly into a jump point and hold J to travel.':'Fly into a jump point and hold J to travel here.'}</p>`}`;}
-  else{const gi=gxMapSel&&gxMapSel[0]==='g'?+gxMapSel.slice(1):0,g=GALAXY[gi];info=`<div class="gxh" style="font-size:16px">${esc(g.n)}</div><p class="gxsub">${esc(g.d)}</p><p class="gxk">${g.on?'You are here.':esc(i_lock(gi,g))}</p>`;}
+  else{const gi=gxMapSel&&gxMapSel[0]==='g'?+gxMapSel.slice(1):0,g=GALAXY[gi];info=`<div class="gxh" style="font-size:16px">${esc(g.n)}</div><p class="gxsub">${esc(g.d)}</p><p class="gxk">${g.on?(gxSysOf(gx.at)===(gi?'hollis':'sol')?'You are here.':'Open. Cross through the Jacob Gate (hold J inside it).'):esc(i_lock(gi,g))}</p>`;}
   d.innerHTML=`<div class="gxc" style="grid-template-columns:1fr 300px"><div style="padding:10px;min-height:0">${gxMapView==='sys'?sys:gal}</div><div class="gxl" style="border-left:1px solid #22385e;border-right:0">
     <div class="gxtabs"><button data-m2="sys" class="${gxMapView==='sys'?'on':''}">System</button><button data-m2="gal" class="${gxMapView==='gal'?'on':''}">Galaxy</button></div>
     <div class="gxsub">${canWarp?'Pick a sector and Fold there.':'Click a sector for details.'}</div>${info}<div style="margin-top:auto"><button class="gxb" data-m2="close">${canWarp?'Cancel jump':'Close map'}</button></div></div></div>`;}
@@ -3650,6 +3652,138 @@ const _menuOpen1=menuOpen;menuOpen=function(p){if(gxShipRAF)cancelAnimationFrame
 // seat picker / pause menu in the galaxy
 const _seatPick1=seatPick;seatPick=function(){_seatPick1();if(M&&M.gx&&gx){const ok=SEATS_BY(SH().seats);for(const b of document.querySelectorAll('#ovSeatPick [data-k]'))if(!ok.includes(b.dataset.k))b.remove();}};
 const _pause1=pause;pause=function(){_pause1();$('btnAbort').textContent=M&&M.gx?'Save & quit to menu':menuSrc==='gxsim'?'Back to the station':'Back to hangar';};
+/* ===================== STAGE 3: Hollis, story chapters 5-8, galaxy co-op ===================== */
+const HOLLIS=[
+ {id:'hgate',sys:'hollis',n:'Hollis Gate',body:'Hollis Gate',mx:.26,my:.50,w:[6200,4200],rocks:26,ore:['iron'],oreN:8,wrecks:3,pir:1,danger:1,col:'#ffe08a',
+  st:{n:'Kade\'s Rest',fac:'Viatores',x:2400,y:2700,ships:[],mods:['aegis','lshield','tractor','scan','hyper','triad','plate2'],buy:{remnant:1.6,relic:1.2}},
+  jp:[[5400,800]],gate:{x:1100,y:1100},gateTo:'maw',planet:{c:['#9ab8d8','#1a2a48'],r:1500,x:6800,y:4800},lore:'The far side of the Jacob Gate. Kade\'s Rest is a Viatores outpost built from the evacuation fleet\'s leftovers.'},
+ {id:'colony',sys:'hollis',n:'Hollis Colony Ruins',body:'Hollis Prime',mx:.48,my:.30,w:[6800,4600],rocks:34,ore:['iron'],oreN:10,wrecks:9,pir:2,danger:2,remnant:.35,col:'#7ac48a',
+  jp:[[700,3900],[6200,700]],planet:{c:['#7ac48a','#1a3a22'],r:2100,x:-800,y:-900},lore:'Forty thousand colonists escaped. Their city did not. The ruins are full of wrecks, and Remnant books hidden by families who could not carry them.'},
+ {id:'ice',sys:'hollis',n:'Hollis Ice Fields',body:'Hollis IV',mx:.54,my:.72,w:[7000,4600],rocks:85,ore:['ice','plat'],oreN:30,wrecks:3,pir:2,danger:1,col:'#a8e8ff',
+  st:{n:'Free Port Hollis',fac:'Ledger League',x:3600,y:2200,ships:['steadfast','whisper','shepherd'],mods:['rail','drones','leech','cloak','thr2','plate2','mines','flak'],buy:{ice:1.5,plat:1.3}},
+  jp:[[600,600],[6400,4000]],planet:{c:['#d8f0ff','#3a5a7a'],r:1200,x:7400,y:-300},lore:'Ledger League miners never left. Director Hart\'s freighters stop here, and nobody reads page two of the manifests.'},
+ {id:'drift',sys:'hollis',n:'Drift Anchorage',body:'Red Drift base',mx:.76,my:.48,w:[7200,5000],rocks:60,ore:['plat'],oreN:16,wrecks:6,pir:5,danger:3,col:'#ff6a5a',
+  jp:[[600,4400]],planet:{c:['#c85a4a','#3a1010'],r:1500,x:7800,y:-400},lore:'Mags Corrow\'s fleet anchors here among the hulks of the colony convoys. DANGER: Red Drift in force.'},
+ {id:'kade',sys:'hollis',n:'Kade\'s Last Stand',body:'The old gate site',mx:.90,my:.24,w:[6800,4600],rocks:20,ore:['plat'],oreN:6,wrecks:4,pir:0,fallen:1,danger:2,col:'#b07cff',
+  jp:[[600,600]],planet:{c:['#4a3a6a','#0a0618'],r:1600,x:6900,y:5200},lore:'Where Admiral Kade\'s flagship, the Abide With Me, held the old gate open for six minutes. Grey ships have been seen here since.'}];
+const SYS=k=>k==='hollis'?HOLLIS:SOL;
+const gxSysOf=id=>HOLLIS.some(s=>s.id===id)?'hollis':'sol';
+const SECCOL={anchor:'#b8bcc8',mars:'#e07a4a',ceres:'#8a8478',jupiter:'#e8c79a',saturn:'#ead6a0',maw:'#1a1030'};
+SOLI('maw').gateTo='hgate';
+GOODS.kadelog={n:'Kade\'s flight log',p:0,mission:1};
+STORY.push(
+ {id:'s5',at:'maw',giver:'Father Mbeki',title:'Through the Gate',type:'visit',to:'hgate',reward:1500,
+  text:'"The gate is open. Fly into it and hold J. On the far side is Hollis, where the Admiral fell. Dock at Kade\'s Rest and tell them the Lantern made it through."'},
+ {id:'s6',at:'hgate',giver:'Cmdr. Okafor (relay)',title:'The Drift Queen',type:'boss',sector:'drift',reward:4000,
+  text:'"Mags Corrow is anchored in the Drift with her flagship, the Red Hand, selling Fallen salvage to anyone who pays. Break her fleet. And Lantern? Kade Rule applies. Even to her."'},
+ {id:'s7',at:'hgate',giver:'Kade\'s Rest',title:'Abide With Me',type:'salvage',sector:'kade',item:'kadelog',n:1,turnIn:'hgate',reward:5000,
+  text:'"Admiral Kade\'s flagship, the Abide With Me, still drifts where she fell. Her flight log was never recovered. Something grey has been circling the wreck. Bring the log home."'},
+ {id:'s8',at:'hgate',giver:'Cmdr. Okafor (relay)',title:'The Signal',type:'story',reward:2000,
+  text:'"Play the log. All of it. Then we decide what comes next."'});
+// ---------- patch helpers that need the new data ----------
+const _gxPost2=gxPost;gxPost=function(S){_gxPost2(S);
+  if(gx&&gx._guest&&gxNetWr){gxs.wrecks=gxNetWr.map(w=>({x:w[0],y:w[1],a:w[2]/100,sz:w[3]/10,looted:!!w[5],item:w[4]||null,bait:false,seed:w[6]}));}
+  gxs.mined=[];gxs.fallenT=6;
+  if(!(gx&&gx._guest)){
+    if(S.id==='drift'&&gx.missions.some(m=>m.id==='s6'&&!m.done)){const ang=Math.atan2(S.w[1]/2-ship.y,S.w[0]/2-ship.x);
+      const mg=mkEnemy({big:3,hp:1400,shield:500,dmg:15,rate:1.1,ang});mg.mags=1;mg.x=S.w[0]*.72;mg.y=S.w[1]*.45;enemies.push(mg);
+      for(let i=0;i<3;i++){const e=mkEnemy({hp:70,shield:40,dmg:10,rate:1.2,c:{x:mg.x,y:mg.y}});e.x=mg.x+Math.cos(i*2)*260;e.y=mg.y+Math.sin(i*2)*260;enemies.push(e);}
+      setTimeout(()=>{if(gxs&&gxs.id==='drift')gxModal('Incoming hail · Red Hand','<b>Mags Corrow:</b> <i>"I wore the Directorate uniform once. They left my crew to die at Hollis. Kade didn\'t. Remember that, kid. It\'s why I haven\'t killed you yet."</i><br><br>Her flagship is deep in the anchorage, marked <b style="color:#ff6a5a">RED HAND</b>.','Break her fleet');},1500);}
+    if(S.id==='kade'){gxs.wrecks.forEach(w=>{if(w.item==='kadelog')w.item=null;});const w={x:S.w[0]*.62,y:S.w[1]*.5,a:.4,sz:4.2,looted:false,item:gx.missions.some(m=>m.id==='s7'&&!m.done)&&!(gx.cargo.kadelog>0)?'kadelog':null,bait:false,seed:4242,flagship:1};gxs.wrecks.unshift(w);}}
+  if(S.id==='kade')gxs.wrecks.forEach(w=>{if(w.sz>4)w.flagship=1;});};
+// remnant chance per sector, and the flagship wreck is special
+const _gxLoot2=gxLoot;gxLoot=function(w){const S=gxs.S;if(S.remnant&&!w.item&&Math.random()<S.remnant&&addCargo('remnant',1)){toast('Found a Remnant cache: hand-copied books hidden by a colony family');setTimeout(()=>toast('Ithiel: "Someone gave their life to keep this. Handle it gently."'),1800);}
+  const wasLog=w.item==='kadelog';_gxLoot2(w);
+  if(wasLog&&w.looted){toast('Kade\'s flight log recovered!');setTimeout(()=>{if(!gxs||gxs.id!=='kade')return;toast('Fallen: "You did not see us. You never do."',true);sfx(90,1.5,'sawtooth',.08,-40);
+    for(let i=0;i<4;i++){const e=mkEnemy({hp:110,shield:80,dmg:12,rate:1.1,c:{x:ship.x,y:ship.y}});e.fallen=1;e.fcd=1+Math.random()*3;enemies.push(e);}},1200);}};
+// mining marks rocks instead of removing them (keeps indices stable for co-op)
+gxMine=function(o){const n=o.oreN||2,q=addCargo(o.ore,n);if(!q){toast('Cargo hold full!',true);return;}const i=rocks.indexOf(o),ore=o.ore;
+  boom(o.x,o.y,Math.min(40,o.r),'#c8b090');o.x=-99999;o.y=-99999;o.vx=o.vy=0;o.ore=null;if(i>=0&&gxs)gxs.mined.push(i);
+  toast(`+${q} ${GOODS[ore].n}${q<n?' (hold full)':''}`);sfx(500,.2,'triangle',.06,250);
+  const m=gx.missions.find(m=>m.type==='mining'&&!m.done&&m.item===ore);if(m&&(gx.cargo[ore]||0)>=m.n)toast(`${m.title}: you have enough. Return to ${SOLI(m.at).st.n}`);gxSave();};
+// extra per-frame logic: gates between systems, Fallen, Mags, Ithiel
+function gxUpdate3(dt){if(!gxs||state!=='play')return;const s=ship,S=gxs.S;
+  // the Jacob Gate
+  if(gxs.gate&&gx.flags.gate&&dist(s,gxs.gate)<gxs.gate.r){if(gxKey('J')){gxs.gT=(gxs.gT||0)+dt;if(gxs.gT-dt<=0){toast('Father Mbeki: "We believe in one God, the Father Almighty, maker of heaven and earth..."');sfx(220,2.6,'sine',.06,220);}
+      if(gxs.gT>=2.6){gxs.gT=0;gxs.dest=S.gateTo;gxs.destHow='gate';gx.missiles=s.missiles;gx.hull=s.hull;gxSave();startJump();return;}}else gxs.gT=0;}
+  // the Fallen: grey ships that cloak and strike
+  if(S.fallen){gxs.fallenT-=dt;const al=enemies.filter(e=>!e.dead&&e.fallen).length;if(gxs.fallenT<=0){gxs.fallenT=22+Math.random()*14;if(al<3){const n=1+(Math.random()*2|0);for(let i=0;i<n;i++){const e=mkEnemy({hp:110,shield:80,dmg:12,rate:1.1,ang:Math.random()*TAU});e.fallen=1;e.fcd=2+Math.random()*3;enemies.push(e);}toast(['Fallen: "Little lantern. So far from the cradle."','Crew: "Grey contacts! They were not there a second ago!"','Fallen: "Consume."'][Math.random()*3|0],true);}}}
+  for(const e of enemies)if(e.fallen&&!e.dead){e.fcd-=dt;if(e.cloakT>0){e.cloakT-=dt;if(e.cloakT<=0)e.cloakT=0;}else if(e.fcd<=0){e.fcd=6+Math.random()*4;e.cloakT=2.2;}}
+  for(const e of enemies)if(e.dead&&e.fallen&&!e.gxf){e.gxf=1;if(Math.random()<.5)toast('Fallen: "...the dust bites. Note it."');if(Math.random()<.4)addCargo('relic',1);}
+  // Mags Corrow
+  for(const e of enemies)if(e.mags&&e.dead&&!e.gxm){e.gxm=1;const m=gx.missions.find(m=>m.id==='s6'&&!m.done);boom(e.x,e.y,120,'#ff6a5a');
+    setTimeout(()=>{gxModal('Kade Rule','The Red Hand is breaking apart. Your crew pulls survivors from the wreck, Mags Corrow among them.<br><br><b>Crew:</b> <i>"Kade Rule. They\'re breathing, they\'re coming aboard."</i><br><b>Mags Corrow:</b> <i>"Fine. You fly better than your boat. Go on, then. Do your Kade Rule."</i><br><br>A raider in the cargo bay: <i>"You... pulled me out. Nobody in the Drift would\'ve done that."</i>','Bring them home',()=>{if(m)gxComplete(m);gx.flags.mags=1;gxSave();});},900);}
+  // Ithiel: a rescue at Kade's Last Stand
+  if(S.id==='kade'&&!gx.flags.ithiel&&s.hull<s.hullMax*.3&&s.hull>0&&!(gx._guest)){gx.flags.ithiel=1;s.hull=Math.max(s.hull,s.hullMax*.7);if(s.shieldMax)s.shield=s.shieldMax;
+    fxFlash.push({x:s.x,y:s.y,r:900,life:1.4,max:1.4});for(let i=0;i<3;i++)fxRings.push({x:s.x,y:s.y,r:10+i*30,v:900,life:1.2,max:1.2,col:'#ffe8a0',w:8});
+    for(const e of enemies)if(!e.dead&&dist(e,s)<1100){if(e.fallen)hitEnemy(e,9999);else{const a=Math.atan2(e.y-s.y,e.x-s.x);e.vx=Math.cos(a)*600;e.vy=Math.sin(a)*600;}}
+    sfx(880,2,'sine',.06,440);toast('Ithiel: "Hold on. Help is nearer than your sensors say."');setTimeout(()=>toast('Fallen: "You. Always you. Stand aside, servant."',true),2600);setTimeout(()=>toast('Crew: "Did anyone else see that? ...Lens didn\'t catch it. But I saw it."'),5200);gxSave();}}
+const _update3=update;update=function(dt){_update3(dt);if(M&&M.gx&&state==='play')gxUpdate3(dt);};
+// grey Fallen ships and Mags' flagship look different
+const _drawEnemy3=drawEnemy;drawEnemy=function(){const hide=[];for(const e of enemies)if(e.fallen&&e.on&&!e.dead){e.on=false;hide.push(e);}_drawEnemy3();for(const e of hide)e.on=true;
+  for(const e of hide){const cl=e.cloakT>0;ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.a);ctx.globalAlpha=cl?.12+.06*Math.sin(T*20):1;ctx.scale(1.3,1.3);
+    const g=ctx.createLinearGradient(0,-14,0,14);g.addColorStop(0,'#c8ccd4');g.addColorStop(1,'#5a5e68');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,22,10,0,0,TAU);ctx.fill();ctx.beginPath();ctx.moveTo(-6,-9);ctx.quadraticCurveTo(-20,-22,-24,-6);ctx.lineTo(-10,0);ctx.lineTo(-24,6);ctx.quadraticCurveTo(-20,22,-6,9);ctx.fill();
+    ctx.fillStyle=e.flash>0?'#fff':'rgba(20,20,30,.6)';ctx.beginPath();ctx.ellipse(8,0,5,3,0,0,TAU);ctx.fill();ctx.restore();
+    if(!cl&&e.shield>0){ctx.strokeStyle='rgba(176,124,255,.5)';ctx.beginPath();ctx.arc(e.x,e.y,34,0,TAU);ctx.stroke();}}
+  for(const e of enemies)if(e.mags&&!e.dead&&e.on){ctx.fillStyle='#ff6a5a';ctx.font='700 22px Orbitron';ctx.textAlign='center';ctx.fillText('RED HAND · MAGS CORROW',e.x,e.y-90);const f=Math.max(0,e.hp)/e.max;ctx.fillStyle='#300';ctx.fillRect(e.x-90,e.y-80,180,8);ctx.fillStyle='#ff6a5a';ctx.fillRect(e.x-90,e.y-80,180*f,8);if(e.shieldMax){ctx.fillStyle='#a99cff';ctx.fillRect(e.x-90,e.y-70,180*Math.max(0,e.shield)/e.shieldMax,4);}}};
+// the flagship wreck is drawn huge
+const _gxDraw3=gxDraw;gxDraw=function(t){_gxDraw3(t);if(!gxs)return;for(const w of gxs.wrecks)if(w.flagship){ctx.save();ctx.fillStyle='#e6d8ff';ctx.font='700 24px Orbitron';ctx.textAlign='center';ctx.fillText('ABIDE WITH ME · ADM. KADE\'S FLAGSHIP',w.x,w.y-180);ctx.restore();}};
+// story endings and visits
+function gxStoryEnd(o){gx.offers[gx.at].list=gx.offers[gx.at].list.filter(m=>m!==o);gx.story=Math.max(gx.story,STORY.findIndex(s=>s.id===o.id)+1);gx.cr+=o.reward;gx.flags.ch8=1;gxSave();gxRenderDock();
+  gxModal('The Signal',`The log plays over the station speakers. Admiral Kade's voice is tired and steady.<br><br><i>"Six minutes. That's all the gate will give us. The grey ships aren't chasing the colonists. They're listening for something. A signal from home. From the Cradle. Whatever is buried on Old Earth, they want it more than they want us dead. Find it first. All hands on deck."</i><br><br>Then a second signal, cold and layered, cuts across the recording:<br><i>"We walked these stars before your sun was warm. We will walk them when your name is forgotten."</i> (The Pale Regent)<br><br><b>End of Chapter 8.</b> +₡${o.reward}. The race for the Cradle begins in the next update. Until then, Sol and Hollis are yours.`,'All hands on deck');}
+// ---------- maps: two systems ----------
+const _gxOpenMap3=gxOpenMap;gxOpenMap=function(m){GALAXY[1].on=gx&&gx.flags.gate?1:0;return _gxOpenMap3(m);};
+// keys from co-op crewmates count too
+function gxKey(k){if(keys['Key'+k])return true;if(NETH())for(const pid in NET.inputs){const i=NET.inputs[pid];if(i&&i[k==='R'?'rr':'jj'])return true;}return false;}
+// ---------- galaxy co-op (shared ship) ----------
+let gxNetWr=null,gxNetObj='',gxGuestSt='';
+function gxHostOk(){return NET.on&&NET.host&&!!(gx||gxLoad());}
+function gxNetSeats(){if(!NET.on||NET.host)return SEATS_BY(gx||gxLoad()?SH().seats:4);const h=NET.peers.find(p=>p.presence&&p.presence.host);return SEATS_BY((h&&h.presence.gsn)||2);}
+function gxPack(how){return{sec:gx.at,how,seed:MISSIONS[GXI].seed,ship:gx.ship,fit:gx.fit,flags:gx.flags,cr:gx.cr,
+  wr:gxs?gxs.wrecks.slice(0,14).map(w=>[Math.round(w.x),Math.round(w.y),Math.round(w.a*100),Math.round(w.sz*10),w.item||0,w.looted?1:0,w.seed]):[]};}
+const _netRender3=netRender;netRender=function(){_netRender3();if(NET.on&&NET.host&&NET.lobby&&(gx||gxLoad())){const n=SH().seats;if(NET.gsn!==n){NET.gsn=n;NET.lobby.presence({gsn:n}).catch(()=>{});}}};
+const _netLaunch3=netLaunch;netLaunch=function(){const m=MISSIONS[sel];if(!m||!m.gx)return _netLaunch3();if(!(gx||gxLoad()))return;
+  gx.at=gx.lastDock;gxBuildSector(gx.at,'dock');_netLaunch3();gxNetAfter('dock');};
+function gxNetAfter(how){$('hint').hidden=false;$('hint').textContent='W thrust · A/D turn · hold R: dock, salvage, mine · hold J in a jump point · N autopilot target · Esc pause';warpInT=1.1;SND.warpIn();
+  NET.game.gx=gxPack(how);NET.lobby.presence({g:{st:'play',...NET.game,seats:NET.seatOf},end:null,s:null}).catch(()=>{});}
+// host: every warp / undock restarts the shared flight for everyone
+const _gxEnter3=gxEnter;gxEnter=function(id,how){if(!(NET.on&&NET.host&&NET.lobby&&(NET.game||state==='docked')))return _gxEnter3(id,how);
+  audInit();gx.at=id;gxBuildSector(id,how);sel=GXI;mode='practice';setup(GXI);
+  ['ovTitle','ovResult','ovDead','ovPause','ovLoad','ovMenu','ovGx','ovMap'].forEach(o=>{const e=$(o);if(e)e.hidden=true;});document.body.classList.remove('inmenu');
+  const ok=SEATS_BY(SH().seats);for(const pid in NET.seatOf)if(!ok.includes(NET.seatOf[pid])){const free=ok.find(k=>!Object.values(NET.seatOf).includes(k));if(free)NET.seatOf[pid]=free;else delete NET.seatOf[pid];}
+  NET.epoch++;NET.game={mid:'GX',diff,ep:NET.epoch,hull:profile.load.hull};const my=NET.seatOf[NET.me]||'captain';seat=my;if(crew){crew.home=my;}seatTo(my);state='play';mouse.down=false;cv.style.cursor=G()?'none':'';NET.fx=[];NET.ts=[];
+  toast(`${SOLI(id).n} · you are the ${SEATN[my]}`);gxNetAfter(how);gxSave();};
+// guest: build the same sector from the host's description
+const _netClientStart3=netClientStart;netClientStart=function(g){if(g.mid!=='GX')return _netClientStart3(g);if(!g.gx)return;const q=g.gx,S=SOLI(q.sec);if(!S)return;
+  if(!gx||!gx._guest)gxGuestPrev=gx;
+  gx={v:1,_guest:1,cr:q.cr||0,ship:q.ship||'lantern',owned:[],fit:q.fit||{W:[],D:[],E:[],U:[]},inv:[],cargo:{},missiles:0,hull:null,at:q.sec,lastDock:q.sec,missions:[],story:0,flags:q.flags||{},offers:{},kills:0,seat:'captain',visits:{},met:{}};
+  const Mx=MISSIONS[GXI];Object.assign(Mx,{name:S.n,seed:q.seed,world:S.w,rocks:S.rocks,holes:S.holes||null,missiles:0,shield:false,keep:[...(S.st?[[S.st.x,S.st.y,520]]:[]),...S.jp.map(p=>[p[0],p[1],380]),...(S.gate?[[S.gate.x,S.gate.y,420]]:[])],mines:S.danger>=2?10:0,mineDmg:25,
+    start:q.how==='dock'&&S.st?[S.st.x+260,S.st.y,0]:q.how==='gate'&&S.gate?[S.gate.x+260,S.gate.y,0]:[S.jp[0][0],S.jp[0][1],0],postX(){gxPost(S);}});
+  gxNetWr=q.wr||[];_netClientStart3(g);gxNetWr=null;$('hint').hidden=false;$('hint').textContent='Co-op · N: ask the autopilot for the next target · hold R / J to help dock, salvage and jump · Esc pause';warpInT=1.1;SND.warpIn();gxGuestShow('');};
+let gxGuestPrev=null;
+function gxGuestRestore(){if(gx&&gx._guest){gx=null;gxLoad();}}
+const _netLeave3=netLeave;netLeave=async function(){await _netLeave3();gxGuestRestore();gxGuestShow('');};
+const _menuOpen3=menuOpen;menuOpen=function(p){gxGuestRestore();gxGuestShow('');return _menuOpen3(p);};
+gxSave=(f=>function(){if(gx&&gx._guest)return;return f();})(gxSave);
+// snapshot extras
+const _netSnap3=netSnap;netSnap=function(){const S=_netSnap3();if(M&&M.gx&&gxs){S.gx=[gx.cr,cargoUsed(),cargoCap(),gxs.mined.slice(-60),gxs.wrecks.map((w,i)=>w.looted?i:-1).filter(i=>i>=0),gxs.crates.slice(0,10).map(c=>[Math.round(c.x),Math.round(c.y)]),String(gxObjective()).slice(0,150),gxs.near&&gxs.hold>0?Math.round(gxs.hold*10):0];}
+  if(M&&M.gx&&state==='docked')S.gd=SOLI(gx.at).st.n;return S;};
+const _netApply3=netApply;netApply=function(S){_netApply3(S);if(!(M&&M.gx&&gx&&gx._guest))return;
+  if(S&&S.gx&&gxs){const[cr,cu,cc,mined,looted,cr8,obj]=S.gx;gx.cr=cr;gx._cu=cu;gx._cc=cc;for(const i of mined){const o=rocks[i];if(o&&o.x>-9000){boom(o.x,o.y,20,'#c8b090');o.x=o.y=-99999;o.ore=null;}}for(const i of looted)if(gxs.wrecks[i])gxs.wrecks[i].looted=true;gxs.crates=cr8.map(c=>({x:c[0],y:c[1],t:9,got:false}));gxNetObj=obj;}
+  const st=S&&S.st;gxGuestShow(st==='docked'?`Docked at ${esc(S.gd||'the station')}. The host is trading and outfitting the ship. Hang tight.`:st==='dead'?'The ship is lost! A Viatores tug is hauling the crew home...':st==='jump'?'Folding to the next sector...':st==='gxmap'?'The host is choosing a destination on the sector map...':'');};
+const _gxObjective3=gxObjective;gxObjective=function(){if(gx&&gx._guest)return gxNetObj||'';return _gxObjective3();};
+const _hud3=hud;hud=function(){_hud3();if(M&&M.gx&&gx&&gx._guest)$('starsHud').textContent=`Cargo ${gx._cu||0}/${gx._cc||0}`;};
+function gxGuestShow(msg){let d=$('gxGuest');if(!d){d=document.createElement('div');d.id='gxGuest';d.style.cssText='position:fixed;inset:0;z-index:24;display:flex;align-items:center;justify-content:center;background:rgba(3,6,14,.78);color:#e6f0ff;font:600 18px Inter,sans-serif;text-align:center;padding:30px';document.body.appendChild(d);}
+  d.hidden=!msg;d.style.display=msg?'flex':'none';if(msg)d.innerHTML=`<div style="max-width:520px;line-height:1.5"><div style="font:900 24px Orbitron;margin-bottom:10px;color:#9fe8ff">VIATORES · CO-OP</div>${msg}</div>`;}
+// R / J from guests, autopilot target from guests
+const _packIn3=packIn;packIn=function(){const o=_packIn3();if(M&&M.gx){if(keys.KeyR)o.b|=128;if(keys.KeyJ)o.b|=256;}return o;};
+const _unpackIn3=unpackIn;unpackIn=function(p){const o=_unpackIn3(p);if(o&&p){const b=p.b|0;o.rr=!!(b&128);o.jj=!!(b&256);}return o;};
+const _netHandleAct3=netHandleAct;netHandleAct=function(pid,a){if(a&&a.a==='gxnav'&&M&&M.gx&&gxs&&NETH()){gxs.nav++;const T=gxTargets(),n=T[gxs.nav%Math.max(1,T.length)];if(n)toast(`Autopilot target: ${n.l}`);return;}return _netHandleAct3(pid,a);};
+addEventListener('keydown',e=>{if(e.code==='KeyN'&&!e.repeat&&M&&M.gx&&NETC()){netAct({a:'gxnav'});}},true);
+// the station's Launch tab during co-op
+const _gxTabHtml3=gxTabHtml;gxTabHtml=function(){if(gxTab==='launch'&&NET.on&&NET.host&&NET.lobby){const ok=SEATS_BY(SH().seats);const who=k=>{const pid=Object.keys(NET.seatOf).find(p=>NET.seatOf[p]===k);if(!pid)return'AI crew';const p=NET.peers.find(q=>q.peer===pid);return pid===NET.me?'You':esc((p&&p.presence.nm)||'Crewmate');};
+  return`<div class="gxsub" style="margin-bottom:10px">Co-op flight. Seats were picked in the multiplayer lobby. Empty seats are crewed by the AI. ${SH().seats<4?`The ${esc(SH().n)} has ${SH().seats} seats.`:''}</div>`+ok.map(k=>`<div class="gxcard gxrow" style="justify-content:space-between"><b>${SEATN[k]}</b><span>${who(k)}</span></div>`).join('')+
+    `<div class="gxrow" style="margin-top:12px"><button class="gxb pri" data-g="undock">🚀 Launch with your crew</button></div>`;}return _gxTabHtml3();};
 /* ---------- loop ---------- */
 setup(sel);renderHangar();netInit();$('btnMulti').onclick=netOpen;menuOpen('main');
 let last=performance.now(),T=0;
