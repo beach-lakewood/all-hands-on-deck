@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>All Hands on Deck</title>
+<title>Viatores</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Exo+2:wght@400;600&display=swap" rel="stylesheet">
 <style>#ovNet[hidden]{display:none!important}
@@ -143,7 +143,7 @@ kbd{font:600 12px "Exo 2",sans-serif;border:1px solid var(--line);border-bottom-
 
 <div class="ov" id="ovTitle">
   <div class="card">
-    <div class="logo">All Hands on Deck</div>
+    <div class="logo">Viatores</div>
     <div class="tag">Every station matters. Crew the ship, survive the sector, make the jump.</div>
     <div id="groups"></div>
     <div class="brief" id="brief"></div>
@@ -3149,7 +3149,7 @@ const _modeFor0=modeFor;modeFor=function(i){const m=MISSIONS[i];if(forcePractice
 function menuSrcAfterLaunch(){}
 function menuOpen(panel){state='menu';document.body.classList.add('inmenu');['ovTitle','ovShop','ovLoad','ovResult','ovDead','ovPause'].forEach(o=>show(o,false));if($('ovNet'))$('ovNet').hidden=true;$('ovMenu').hidden=false;menuPanel(panel||'main');cv.style.cursor='';}
 function menuPanel(p){const box=$('menuBox');const B=(a,t,sub,c)=>`<button class="mbtn" data-m="${a}" style="--c:${c}"><b>${t}</b><small>${sub}</small></button>`;
-  if(p==='main')box.innerHTML=`<div class="mlogo">All Hands on Deck</div><div class="mtag">2350 · The Lantern launches from Tranquility Anchor.<br>When the alarm sounds, you do not ask whose job it is.</div>
+  if(p==='main')box.innerHTML=`<div class="mlogo">Viatores</div><div class="mtag" style="letter-spacing:2px;text-transform:uppercase;font-size:11px;color:#ffd24a;margin:-4px 0 2px">Travelers of the Stars · All hands on deck</div><div class="mtag">2350 · The Lantern launches from Tranquility Anchor.<br>When the alarm sounds, you do not ask whose job it is.</div>
     ${B('sp','Single Player','The Sol system · explore, trade, fight','#4fd8ff')}${B('mp','Multiplayer','Up to 4 players, one ship','#5cf0a0')}${B('pr','Practice','Quick flights for every seat','#ffd24a')}
     <div class="mrow"><button class="mmini" data-m="set">⚙ Settings</button></div><div class="mcred">Created by Michael Beach using Claude Code</div>`;
   else if(p==='pr'){box.innerHTML=`<div class="mlogo" style="font-size:clamp(24px,4vw,34px)">Practice</div><div class="mtag">Jump straight in. Nothing here changes your progress.</div><div class="mprac">${PRACTICE_IDS.map(id=>{const i=MISSIONS.findIndex(m=>m.id===id);if(i<0)return'';const m=MISSIONS[i];const sub={flight:'Pilot',gunner:'Gunner',crew:'Crew · pick any seat',commander:'Commander',campaign:'Campaign'}[m.type]+(m.open?' · open world':'');return`<button class="mcard" data-p="${i}"><b>${esc(m.id)} · ${esc(m.name)}</b><small>${sub}</small></button>`;}).join('')}</div><div class="mrow"><button class="mmini" data-m="main">◂ Back</button></div>`;}
