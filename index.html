@@ -5110,6 +5110,123 @@ function qNext(){const it=qQ.shift();if(!it)return;const{m,from,to}=it,d=$('qDon
 function qClose(){const d=$('qDone');if(d.hidden)return;cancelAnimationFrame(qRaf);d.hidden=true;clearTimeout(qNext.tm);setTimeout(qNext,350);}
 const _gxComplete16=gxComplete;gxComplete=function(m){const from=gx?gx.cr:0;_gxComplete16(m);if(gx&&!gx._guest)qShow(m,from,gx.cr);};
 
+/* ===================== UPDATE 9: readability + clearer missions ===================== */
+Object.assign(MICON,{escort:'⛨',ground:'⛰',capital:'☠',command:'⚑',choice:'⚖'});
+const MTYPE={bounty:'BOUNTY',deliver:'DELIVERY',salvage:'SALVAGE',mining:'MINING',escort:'ESCORT',ground:'GROUND',capital:'CAPITAL SHIP',boss:'BOSS',visit:'TRAVEL',command:'COMMAND',story:'STORY',choice:'STORY'};
+// ---------- text size setting ----------
+let UIZ=+(localStorage.getItem('viatores.textsize')||1)||1;
+function uizApply(){document.documentElement.style.setProperty('--uiz',UIZ);}uizApply();
+const TSIZES=[[0.9,'Small'],[1,'Normal'],[1.15,'Large'],[1.3,'Extra large']];
+const _menuPanel17=menuPanel;menuPanel=function(p){const r=_menuPanel17(p);if(p==='set'){const row=$('menuBox').querySelector('.mrow');if(row){const l=document.createElement('label');l.className='mset';
+    l.innerHTML=`Text size <select data-v="textsize" style="font:inherit;background:#0c1a20;color:#fff;border:1px solid #2f6f78;padding:4px 8px">${TSIZES.map(([v,n])=>`<option value="${v}" ${v===UIZ?'selected':''}>${n}</option>`).join('')}</select>`;row.parentNode.insertBefore(l,row);}}return r;};
+document.addEventListener('change',e=>{const s=e.target.closest('[data-v="textsize"]');if(!s)return;UIZ=+s.value;localStorage.setItem('viatores.textsize',UIZ);uizApply();SND.ui();toast(`Text size: ${TSIZES.find(t=>t[0]===UIZ)[1]}`);});
+// ---------- bigger, brighter text ----------
+(function(){const st=document.createElement('style');st.textContent=`
+#hudC,#gxTrack,#comm,#guide,#gxOrders,#qDone,#ovJournal .jb,#gxModal>div,#ovGx .st2side,#ovGx .st2panel,#ovGx .st2stats,#hint,#gxSeatBtn,#gxTrackDock,#gxWay{zoom:var(--uiz,1)}
+#gxTrack,#gxTrackD{font-size:15px!important}.trk{gap:9px!important;padding:1px 0}.trk .tl{color:#d8eeee!important}.trk b{color:#fff}.trk .tp{color:#a8f060!important}.trk .st{color:#ffe9a0;font-weight:600}
+#hudC #mname{font-size:14px;color:#c8dcff}#hudC #obj{font-size:16px;color:#fff;font-weight:600}#hudC #timer{font-size:13px;color:#b8d0e0}
+#hint{font-size:14px!important;color:#e2eef2!important;background:rgba(4,10,14,.72);padding:4px 10px;border-radius:4px;letter-spacing:.2px}
+#comm .tx,#comm{font-size:15px!important}#guide p{font-size:15px}
+.gxsub,.gxk{color:#cfe2e2!important}.st2pb{font-size:15px}.gxcard p{font-size:15px;line-height:1.5}.gxcard h4{font-size:16px}
+#gxModal i,.gxcard i,#ovJournal i,#qDone .qg{font-style:normal!important;color:#f3e6c4}#ovJournal{font-size:15px}#ovJournal .dim{color:#9fb8bc}
+/* mission cards */
+.mq{border:1px solid #1f4a50;border-left:4px solid #5fe0d0;background:rgba(6,18,22,.82);padding:10px 12px;margin:0 0 10px;border-radius:4px}.mq.main{border-left-color:#ffd24a;background:linear-gradient(90deg,rgba(255,210,74,.08),rgba(6,18,22,.82) 40%)}
+.mqh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mqi{font-size:18px;width:22px;text-align:center}.mqt{font:800 11px system-ui,sans-serif;letter-spacing:1.5px;padding:2px 6px;border-radius:3px;background:#2f6f78;color:#e6fbff}.mq.main .mqt{background:#ffd24a;color:#1a1400}
+.mqh b{font-size:17px;color:#fff;flex:1;min-width:140px}.mqr{font:800 17px system-ui,sans-serif;color:#ffd24a}
+.mqg{margin:6px 0 4px;font-size:16px;font-weight:600;color:#eaffff}.mqm{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:#cfe2e2;margin-bottom:6px}.mqm .dg{color:#ff9a7a;letter-spacing:2px}
+.mqs{margin:6px 0;padding:0;list-style:none}.mqs li{display:flex;gap:8px;font-size:15px;padding:2px 0;color:#9fb8bc}.mqs li.d{color:#7fd06a;text-decoration:line-through;text-decoration-color:rgba(127,208,106,.5)}.mqs li.c{color:#fff;font-weight:600}.mqs li span{width:20px;text-align:center}
+.mqx{font-size:14px;color:#b8cccc;line-height:1.5;border-top:1px solid rgba(95,224,208,.12);padding-top:6px;margin-top:4px}.mqx b{color:#e6f0ff}.mqb{display:flex;justify-content:flex-end;margin-top:8px}
+#guide.dock{left:250px!important;top:auto!important;bottom:76px}
+#gxWay{position:fixed;left:50%;top:0;transform:translateX(-50%);pointer-events:none}`;document.head.appendChild(st);})();
+// ---------- routes, goals and steps ----------
+const SYSORD=['sol','hollis','kessa'];
+const curSec=()=>gxs?gxs.id:gx.at;
+const secName=id=>SOLI(id).n.split(' · ')[0];
+function gateTowards(fromId,toId){const a=gxSysOf(fromId),b=gxSysOf(toId);if(a===b)return null;const i=SYSORD.indexOf(a),j=SYSORD.indexOf(b),nx=SYSORD[i+(j>i?1:-1)];return SYS(a).find(s=>s.gateTo&&gxSysOf(s.gateTo)===nx)||null;}
+function routeText(sec){if(!sec)return'anywhere';const c=curSec();if(sec===c)return'this sector';if(gxSysOf(sec)===gxSysOf(c))return'1 jump';const g=gateTowards(c,sec);return`${gxSysOf(sec)[0].toUpperCase()+gxSysOf(sec).slice(1)} system · via ${g?g.gateN||'the Jacob Gate':'a gate'}`;}
+const dangerDots=sec=>{const d=sec?SOLI(sec).danger||0:0;return'●'.repeat(d)+'○'.repeat(3-d);};
+const mSec=m=>m.sector||m.to||null;
+function questGoal(m){const S=mSec(m)?secName(mSec(m)):'';switch(m.type){
+  case'bounty':return`Destroy ${m.n} raiders in ${S}`;case'deliver':return`Deliver a parcel to ${SOLI(m.to).st.n}`;case'salvage':return`Recover ${m.n} ${GOODS[m.item].n.toLowerCase()} from wrecks in ${S}`;
+  case'mining':return`Mine ${m.n} t of ${GOODS[m.item].n.toLowerCase()} and bring it to ${SOLI(m.at).st.n}`;case'visit':return`Travel to ${SOLI(m.to).st.n}`;case'escort':return`Escort a convoy safely to ${SOLI(m.sector).st?SOLI(m.sector).st.n:S}`;
+  case'ground':return`Land on ${S} and complete the ground mission`;case'capital':return`Destroy the capital ship at ${S}`;case'boss':return`Hunt down and defeat the Red Hand in ${S}`;case'command':return'Command your fleet in battle';default:return gxMissionWhere(m).l||m.title;}}
+function questSteps(m){const c=curSec(),sec=mSec(m),here=sec===c,S=sec?secName(sec):'';const go=s=>({t:`Jump to ${secName(s)}${gxSysOf(s)!==gxSysOf(c)?` (via ${(gateTowards(c,s)||{}).gateN||'the gate'})`:''}`,d:c===s});
+  const cnt=k=>gx.cargo[k]||0;let L;
+  switch(m.type){
+    case'bounty':L=[{...go(sec),d:here||(m.have||0)>0},{t:`Destroy raiders (${m.have||0}/${m.n})`,d:(m.have||0)>=m.n},{t:'Get paid on the spot',d:false}];break;
+    case'salvage':{const got=cnt(m.item),done=got>=m.n,ti=m.turnIn||m.at;L=[{...go(sec),d:here||got>0},{t:`Search wrecks: fly close, hold R (${Math.min(got,m.n)}/${m.n})`,d:done},{t:`Bring it to ${SOLI(ti).st.n} and dock`,d:false}];if(done&&ti!==c)L.splice(2,0,{...go(ti),d:false});break;}
+    case'deliver':L=[{t:'Parcel loaded in your hold',d:true},{...go(m.to),d:c===m.to},{t:`Dock at ${SOLI(m.to).st.n}`,d:false}];break;
+    case'visit':L=[{...go(m.to),d:c===m.to},{t:`Dock at ${SOLI(m.to).st.n}`,d:false}];break;
+    case'mining':{const got=cnt(m.item),done=got>=m.n;L=[{t:`Mine glowing rocks: fly close, hold R (${Math.min(got,m.n)}/${m.n})`,d:done}];if(done&&m.at!==c)L.push({...go(m.at),d:false});L.push({t:`Dock at ${SOLI(m.at).st.n}`,d:false});break;}
+    case'escort':L=[{...go(sec),d:here},{t:'Meet the convoy at the jump point',d:here&&!!(gxs&&gxs.convoy)},{t:'Keep it alive until it docks',d:false}];break;
+    case'ground':L=[{...go(sec),d:here},{t:'Fly to the landing zone and hold R',d:state==='ground'},{t:'Complete the mission on foot',d:false}];break;
+    case'capital':{const tl=here&&typeof turrets!=='undefined'?turrets.filter(q=>!q.dead).length:null;L=[{...go(sec),d:here},{t:`Destroy the turrets${tl!=null?` (${tl} left)`:''}`,d:here&&tl===0&&enemies.some(e=>e.capital)},{t:'Destroy the core',d:false}];break;}
+    case'boss':L=[{...go(sec),d:here},{t:'Find and defeat the Red Hand',d:false}];break;
+    default:L=[{t:gxMissionWhere(m).l||'See the briefing',d:false}];}
+  const ci=L.findIndex(s=>!s.d);L.forEach((s,i)=>s.c=i===ci);return L;}
+function stepsHtml(m){return`<ul class="mqs">${questSteps(m).map((s,i)=>`<li class="${s.d?'d':s.c?'c':''}"><span>${s.d?'✓':s.c?'▶':i+1+'.'}</span>${esc(s.t)}</li>`).join('')}</ul>`;}
+function curStep(m){const L=questSteps(m),i=L.findIndex(s=>s.c);return i<0?null:{n:i+1,of:L.length,t:L[i].t};}
+// ---------- mission cards ----------
+function missionCard(m,active){const main=!!m.story,sec=mSec(m)||(m.type==='mining'?null:m.at);
+  return`<div class="mq ${main?'main':''}"><div class="mqh"><span class="mqi">${MICON[m.type]||'•'}</span><span class="mqt">${main?'★ MAIN':MTYPE[m.type]||m.type.toUpperCase()}</span><b>${esc(m.title)}</b>${m.reward?`<span class="mqr">₡${m.reward.toLocaleString()}</span>`:''}</div>
+  <div class="mqg">${esc(questGoal(m))}</div><div class="mqm"><span>📍 ${sec?esc(SOLI(sec).n):'anywhere'}</span><span>🧭 ${esc(routeText(sec))}</span>${sec?`<span>Danger <span class="dg">${dangerDots(sec)}</span></span>`:''}</div>
+  ${active?stepsHtml(m):''}<div class="mqx"><b>${esc(m.giver||'')}:</b> ${esc(m.text||'')}</div>
+  <div class="mqb">${active?(main?'':`<button class="gxb warn" data-g="drop" data-k="${esc(m.id)}">Abandon</button>`):`<button class="gxb pri" data-g="take" data-k="${esc(m.id)}" ${sideCount()>=1?'disabled':''}>Accept</button>`}</div></div>`;}
+const _gxRenderDock17=gxRenderDock;gxRenderDock=function(){_gxRenderDock17();const d=$('ovGx');if(gxTab!=='missions')return;const body=d.querySelector('.st2panel .st2pb');if(!body)return;
+  const act=gx.missions.filter(m=>!m.done).sort((a,b)=>(b.story?1:0)-(a.story?1:0)),offers=(gx.offers[gx.at]||{list:[]}).list.filter(m=>!m.story),full=sideCount()>=1,c=mainCur();
+  let h=`<div class="gxsub" style="margin-bottom:10px;font-size:15px">You carry <b style="color:#ffd24a">one ★ main quest</b> (it comes to you on its own) and <b>one side quest</b>. ${full?'<b style="color:#ff8a6a">Finish or abandon your side quest to take another.</b>':'Pick a side quest below.'}</div>`;
+  h+=`<div class="gxh" style="font-size:15px;margin:4px 0 8px">Your quests</div>`+act.map(m=>missionCard(m,true)).join('');
+  if(c&&!mainActive())h+=`<div class="mq main"><div class="mqh"><span class="mqi">★</span><span class="mqt">★ MAIN</span><b>${esc(c.title)}</b></div><div class="mqg">Dock at ${esc(stName(c.at))} to continue the story</div><div class="mqm"><span>📍 ${esc(SOLI(c.at).n)}</span><span>🧭 ${esc(routeText(c.at))}</span></div></div>`;
+  h+=`<div class="gxh" style="font-size:15px;margin:14px 0 8px">Side quests on the board</div>`+(offers.length?offers.map(m=>missionCard(m,false)).join(''):'<p class="gxsub">No more jobs here today. Check back after your next flight.</p>');
+  body.innerHTML=h;};
+// ---------- tracker: current step + plain route words ----------
+gxTrackHtml=function(){if(!gx)return'';const c=mainCur(),m=mainActive();let h='';
+  const line=(q,main)=>{const s=curStep(q),p=gxMissionProg(q);return`<div class="trk ${main?'trkmain':''}"><span class="ti">${main?'★':MICON[q.type]||'•'}</span><span class="tg ${main?'':'side'}">${main?'MAIN':'SIDE'}</span><b>${esc(q.title)}</b>${p?`<span class="tp">${p}</span>`:''}<span class="tl">${s?`<span class="st">Step ${s.n}/${s.of}:</span> ${esc(s.t)}`:''}</span></div>`;};
+  if(m)h+=line(m,true);else if(c)h+=`<div class="trk trkmain"><span class="ti">★</span><span class="tg">MAIN</span><b>${esc(c.title)}</b><span class="tl"><span class="st">Next:</span> ${gxs&&gxs.id!==c.at?`jump to ${esc(secName(c.at))}, then `:''}dock at ${esc(stName(c.at))}</span></div>`;
+  else h+=`<div class="trk trkmain"><span class="ti">★</span><span class="tg">MAIN</span><b>${esc(MAINQ.name)}</b><span class="tl">Act III is on its way. Side quests, your home base and the Halo await.</span></div>`;
+  for(const s of gx.missions.filter(q=>!q.story&&!q.done))h+=line(s,false);return h;};
+// ---------- journal: add the step checklist ----------
+const _journalHtml17=journalHtml;journalHtml=function(){let h=_journalHtml17();const m=mainActive();if(m)h=h.replace('<p style="margin:10px 0 2px">',`<div style="margin:4px 0 8px"><b style="color:#ffd24a">Steps</b>${stepsHtml(m)}</div><p style="margin:10px 0 2px">`);
+  const s=gx.missions.find(q=>!q.story&&!q.done);if(s)h=h.replace('<h3>CAPTAIN\'S GUIDE</h3>',`<div style="margin:4px 0 8px"><b style="color:#5fe0d0">Side quest steps</b>${stepsHtml(s)}</div><h3>CAPTAIN'S GUIDE</h3>`);return h;};
+// ---------- cleaner flight HUD ----------
+const HINTS={captain:'W thrust · A/D turn · Shift boost · hold R: dock / salvage / mine · hold J: jump · Tab: change seat · M map · L journal · Esc pause',
+  gunner:'Mouse: aim · Click: fire · Right-click: missile · 1-5: orders for your pilot · Tab: change seat · M map · L journal · Esc pause'};
+const _hud17=hud;hud=function(){_hud17();if(!(M&&M.gx&&gx&&gxs)||state!=='play')return;
+  let o=`${gxs.S.n}${gxs.S.danger>=3?' · ⚠ DANGER':''}`;if(gxs.ev)o+=gxs.ev.k==='outbreak'?` · ☣ Outbreak ${gxs.ev.kills}/5`:` · ⚔ Raid ${gxs.ev.kills}/6`;if(gxs.ds)o+=` · Mayday ${Math.ceil(gxs.ds.t)}s`;
+  if(gxs.near){const k=gxs.near.k;o=`Hold R to ${k==='dock'?'dock':k==='wreck'?'salvage':'mine'}${gxs.hold>0?` · ${Math.round(gxs.hold/(k==='dock'?1:k==='wreck'?2.4:(hasMod('mlaser')?1:2)/(SH().mine||1))*100)}%`:''}`;}
+  if(gxs.fac&&dist(ship,gxs.fac)<gxs.fac.r)o=`${gxs.fac.n} · hold R to sell ore`;
+  $('obj').textContent=o;$('timer').textContent='M map · L journal';$('mname').textContent=`${SH().n} · ${SH().cls||'your ship'}`;
+  if(!(typeof isWing==='function'&&isWing(seat))){const hn=HINTS[seat==='captain'?'captain':'gunner'];if($('hint').textContent!==hn)$('hint').textContent=hn;}};
+// ---------- Guide card never covers the station menu ----------
+const _guideNext17=guideNext;guideNext=function(){_guideNext17();$('guide').classList.toggle('dock',state==='docked');};
+setInterval(()=>{const g=$('guide');if(g&&!g.hidden)g.classList.toggle('dock',state==='docked');},700);
+// ---------- waypoint arrow + distance ----------
+function objPoint(m){if(!gxs)return null;const w=gxMissionWhere(m),c=gxs.id;let sec=w.sec;
+  if(m.type==='mining'&&!sec){let b=null,bd=1e9;for(const o of rocks)if(o.ore&&o.x>-9000){const d=dist(ship,o);if(d<bd){bd=d;b=o;}}return b?{x:b.x,y:b.y,l:'Ore rock'}:null;}
+  if(sec&&sec!==c){if(gxSysOf(sec)!==gxSysOf(c)){const g=gateTowards(c,sec);if(g&&g.id===c&&gxs.gate)return{x:gxs.gate.x,y:gxs.gate.y,l:`${gxs.S.gateN||'Jacob Gate'} → ${secName(sec)}`};if(g)sec=g.id;}
+    const j=gxs.jp.slice().sort((a,b)=>dist(ship,a)-dist(ship,b))[0];return j?{x:j.x,y:j.y,l:`Jump point → ${secName(sec)}`}:null;}
+  const t=gxMissionTargets().filter(q=>q.m.id===m.id).sort((a,b)=>dist(ship,a)-dist(ship,b))[0];if(t)return{x:t.x,y:t.y,l:t.l};
+  if(m.type==='ground'&&gxs.S.land)return{x:gxs.S.land.x,y:gxs.S.land.y,l:gxs.S.land.n||'Landing zone'};
+  if(m.type==='bounty'||m.type==='boss'||m.type==='capital'){let b=null,bd=1e9;for(const e of enemies)if(e.on&&!e.dead&&!(e.cloakT>0)){const d=dist(ship,e);if(d<bd){bd=d;b=e;}}if(b)return{x:b.x,y:b.y,l:m.type==='capital'&&b.capital?'Capital ship':'Raider'};return null;}
+  if(gxs.st)return{x:gxs.st.x,y:gxs.st.y,l:gxs.S.st.n};return null;}
+function wayArrow(z,p,col,big,tag,dy=0){const sx=(ship.x-cam.x)*z+W/2,sy=(ship.y-cam.y)*z+H/2,d=dist(ship,p);if(d<220)return;const a=Math.atan2(p.y-ship.y,p.x-ship.x),r=big?92:72;
+  ctx.save();ctx.translate(sx+Math.cos(a)*r,sy+Math.sin(a)*r);ctx.rotate(a);ctx.globalAlpha=.92;ctx.fillStyle=col;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=2;const s=big?1.25:1;
+  ctx.beginPath();ctx.moveTo(18*s,0);ctx.lineTo(-8*s,-13*s);ctx.lineTo(-2*s,0);ctx.lineTo(-8*s,13*s);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+  const lx=sx+Math.cos(a)*(r+48),ly=sy+Math.sin(a)*(r+40)+5+dy*UIZ,fs=Math.round((big?15:13)*UIZ);ctx.font=`700 ${fs}px system-ui,sans-serif`;ctx.textAlign='center';const txt=`${tag} ${p.l} · ${Math.round(d/10)} km`;
+  const tw=ctx.measureText(txt).width;ctx.fillStyle='rgba(4,10,14,.75)';ctx.fillRect(lx-tw/2-6,ly-fs,tw+12,fs+7);ctx.fillStyle=col;ctx.fillText(txt,lx,ly);}
+const _drawPointers17=drawPointers;drawPointers=function(z){_drawPointers17(z);if(!(M&&M.gx&&gxs&&gx)||gx._guest||state!=='play')return;
+  const m=mainActive(),s=gx.missions.find(q=>!q.story&&!q.done);const pm=m&&objPoint(m),ps=s&&objPoint(s),same=pm&&ps&&dist(pm,ps)<60;
+  if(ps&&!same)wayArrow(z,ps,'#5fe0d0',false,'SIDE ·',pm&&Math.abs(angDiff(Math.atan2(pm.y-ship.y,pm.x-ship.x),Math.atan2(ps.y-ship.y,ps.x-ship.x)))<.5?26:0);
+  if(m){if(pm)wayArrow(z,same?Object.assign({},pm,{l:pm.l+' (+ side quest)'}):pm,'#ffd24a',true,'★');}else{const c=mainCur();if(c&&SCENE(c.type)){const p=objPoint({type:'visit',to:c.at,id:'_scene'});if(p)wayArrow(z,p,'#ffd24a',true,'★');}}};
+// edge arrow labels scale with the text size setting
+const _edgeArrow17=edgeArrow;edgeArrow=function(z,tg,col,label){const f=ctx.font;_edgeArrow17(z,tg,col,label&&UIZ!==1?'':label);if(label&&UIZ!==1){const sx=(tg.x-cam.x)*z+W/2,sy=(tg.y-cam.y)*z+H/2,m2=48;if(sx>m2&&sx<W-m2&&sy>m2+70&&sy<H-m2)return;const cx=clamp(sx,m2,W-m2),cy=clamp(sy,m2+70,H-m2);ctx.fillStyle='#cfe6ff';ctx.font=`600 ${Math.round(12*UIZ)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.fillText(label,cx,cy+24);}};
+// ---------- route on the sector map ----------
+const _gxRenderMap17=gxRenderMap;gxRenderMap=function(){_gxRenderMap17();try{const svg=$('ovMap').querySelector('svg');if(!svg||!gx)return;const c=curSec(),add=(sec,col,w)=>{if(!sec||sec===c)return;let to=sec;if(gxSysOf(sec)!==gxSysOf(c)){const g=gateTowards(c,sec);if(!g)return;to=g.id;}if(to===c)return;
+      if(!svg.querySelector(`[data-s="${c}"]`)||!svg.querySelector(`[data-s="${to}"]`))return;const A=SOLI(c),B=SOLI(to),ln=document.createElementNS('http://www.w3.org/2000/svg','line');
+      ln.setAttribute('x1',A.mx*1000);ln.setAttribute('y1',A.my*560);ln.setAttribute('x2',B.mx*1000);ln.setAttribute('y2',B.my*560);ln.setAttribute('stroke',col);ln.setAttribute('stroke-width',w);ln.setAttribute('stroke-dasharray','10 8');ln.setAttribute('stroke-linecap','round');ln.style.pointerEvents='none';
+      const first=svg.querySelector('[data-s]');svg.insertBefore(ln,first);};
+    const s=gx.missions.find(q=>!q.story&&!q.done);if(s)add(gxMissionWhere(s).sec,'#5fe0d0',3);const m=mainActive(),cc=mainCur();add(m?gxMissionWhere(m).sec:cc&&SCENE(cc.type)?cc.at:null,'#ffd24a',4);}catch(e){console.error(e);}};
+
 /* ---------- loop ---------- */
 setup(sel);renderHangar();netInit();$('btnMulti').onclick=netOpen;menuOpen('main');
 let last=performance.now(),T=0;
