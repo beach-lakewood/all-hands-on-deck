@@ -3526,7 +3526,7 @@ function gxGenOffers(id){const out=[],S=SOLI(id);
     else if(T==='deliver'){const to=rnd(SYS(gxSysOf(id)).filter(s=>s.st&&s.id!==id));out.push({id:'d'+Date.now()+i,type:'deliver',title:`Courier run to ${to.st.n}`,giver:S.st.fac,to:to.id,n:1,reward:350+to.danger*250,text:`Carry a sealed parcel to ${to.st.n}. Takes 1 cargo space. Don't ask what's in it.`});}
     else if(T==='mining'){const ore=rnd(['iron','ice','plat']);const n=ore==='plat'?6:10;out.push({id:'m'+Date.now()+i,type:'mining',title:`Contract: ${n} ${GOODS[ore].n}`,giver:S.st.fac,at:id,item:ore,n,reward:Math.round(n*GOODS[ore].p*2.2),text:`Bring ${n} ${GOODS[ore].n} back here. ${ore==='iron'?'Mars and the Moon have iron rocks.':ore==='ice'?'Jupiter and Saturn have ice.':'Ceres, Saturn and the Maw have platinum.'}`});}
     else if(T==='salvage'&&sec.id!==id){const n=2;out.push({id:'s'+Date.now()+i,type:'salvage',title:`Recover courier pods in ${sec.n}`,giver:S.st.fac,sector:sec.id,item:'pod',n,turnIn:id,reward:500+dg*400,text:`A courier went down in ${sec.n}. Recover ${n} courier pods from the marked wrecks and bring them here.`});}}
-  return out.slice(0,4);}
+  const seen=new Set();return out.filter(m=>!seen.has(m.title)&&seen.add(m.title)).slice(0,4);}
 function gxRenderDock(){const id=gx.at,S=SOLI(id),St=S.st,sh=SH(),d=$('ovGx');const FC={Viatores:'#ffd24a',Concord:'#5cf0a0','Ledger League':'#ff9a3a'}[St.fac];
   const tabs=[['missions','Missions'],['trade','Trade & repair'],['outfit','Outfitting'],...(St.ships.length?[['yard','Shipyard']]:[]),['sim','Sim Hangar'],['launch','Launch']];
   const hullNow=gx.hull==null?'full':Math.round(gx.hull),L=gxPreview();
@@ -3784,6 +3784,119 @@ addEventListener('keydown',e=>{if(e.code==='KeyN'&&!e.repeat&&M&&M.gx&&NETC()){n
 const _gxTabHtml3=gxTabHtml;gxTabHtml=function(){if(gxTab==='launch'&&NET.on&&NET.host&&NET.lobby){const ok=SEATS_BY(SH().seats);const who=k=>{const pid=Object.keys(NET.seatOf).find(p=>NET.seatOf[p]===k);if(!pid)return'AI crew';const p=NET.peers.find(q=>q.peer===pid);return pid===NET.me?'You':esc((p&&p.presence.nm)||'Crewmate');};
   return`<div class="gxsub" style="margin-bottom:10px">Co-op flight. Seats were picked in the multiplayer lobby. Empty seats are crewed by the AI. ${SH().seats<4?`The ${esc(SH().n)} has ${SH().seats} seats.`:''}</div>`+ok.map(k=>`<div class="gxcard gxrow" style="justify-content:space-between"><b>${SEATN[k]}</b><span>${who(k)}</span></div>`).join('')+
     `<div class="gxrow" style="margin-top:12px"><button class="gxb pri" data-g="undock">🚀 Launch with your crew</button></div>`;}return _gxTabHtml3();};
+/* ===================== UI PACK RESTYLE: station hangar screen, shipyard, menus, HUD ===================== */
+(function uiStyle(){const st=document.createElement('style');st.textContent=`
+:root{--tl:#5fe0d0;--tld:#1f4a50;--gn:#9ade4a;--or:#f08a2a;--pn:rgba(9,20,25,.92)}
+.hud.box{background:linear-gradient(180deg,rgba(14,32,38,.92),rgba(7,15,19,.9))!important;border:1px solid var(--tld)!important;border-top:2px solid var(--tl)!important;border-radius:2px!important}
+#menuBox{background:linear-gradient(180deg,rgba(8,20,24,.86),rgba(5,12,15,.78))!important;border:1px solid var(--tld)!important;border-top:2px solid var(--tl)!important;border-radius:3px!important}
+.mbtn{background:url(ui/BtnDefault.png) 0 0/100% 100% no-repeat!important;border:0!important;border-left:3px solid var(--c)!important;border-radius:0!important}
+.mmini{background:url(ui/BtnDefault.png) 0 0/100% 100% no-repeat!important;border:0!important;border-radius:0!important}
+/* station */
+.st2{position:fixed;inset:0;overflow:hidden;font-family:Inter,sans-serif;color:#e6f0ff;user-select:none}
+.st2bay{position:absolute;inset:0;width:100%;height:100%}
+.st2top{position:absolute;left:0;top:0;width:250px;padding:12px 14px;display:flex;gap:12px;background:linear-gradient(90deg,rgba(5,12,15,.92),rgba(5,12,15,.55));border-bottom:1px solid var(--tld)}
+.st2top b{font:700 16px Orbitron,sans-serif}.st2top span{font-size:12px;color:#9fc8c8}
+.st2emb{width:42px;height:42px;display:grid;place-items:center;font-size:26px;color:var(--fc);text-shadow:0 0 12px var(--fc)}
+.st2side{position:absolute;left:0;top:78px;bottom:52px;width:250px;background:linear-gradient(90deg,rgba(5,12,15,.85),rgba(5,12,15,0));display:flex;flex-direction:column;justify-content:flex-end;padding:0 0 10px 8px;gap:4px}
+.st2side button{all:unset;cursor:pointer;width:225px;height:42px;box-sizing:border-box;padding:0 16px;display:flex;align-items:center;font:600 14px Inter;color:#d8eeee;background:url(ui/BtnDefault.png) 0 0/100% 100% no-repeat;transition:transform .1s,filter .1s}
+.st2side button:hover{filter:brightness(1.5);transform:translateX(4px)}.st2side button.on{filter:brightness(1.7);color:#fff;box-shadow:inset 3px 0 0 var(--tl)}
+.st2side button .n{color:var(--tl);margin-right:8px;font-family:Orbitron}
+.st2bot{position:absolute;left:0;right:0;bottom:0;height:46px;display:flex;align-items:center;gap:14px;padding:0 10px;background:linear-gradient(0deg,#050c0f,#0c1a20);border-top:1px solid var(--tld)}
+.st2bot button{all:unset;cursor:pointer;height:36px;padding:0 22px;display:flex;align-items:center;font:600 13px Inter}
+.st2quit{background:url(ui/BtnBack.png) 0 0/100% 100% no-repeat;padding-left:34px!important}
+.st2go{background:url(ui/BtnNext.png) 0 0/100% 100% no-repeat;padding-right:40px!important;font:700 14px Orbitron!important;color:#fff}
+.st2go:hover,.st2quit:hover{filter:brightness(1.5)}
+.st2tick{flex:1;overflow:hidden;white-space:nowrap;color:#8fb8b8;font-size:12px;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.st2tick span{display:inline-block;padding-left:100%;animation:st2t 60s linear infinite}@keyframes st2t{to{transform:translateX(-100%)}}
+.st2cargo{font:600 13px Orbitron;color:#cfe;min-width:90px;text-align:center}.st2cr{font:700 15px Orbitron;color:#ffd24a;min-width:120px;text-align:right}
+.st2stats{position:absolute;left:270px;bottom:64px;width:330px;padding:12px 16px 14px;background:linear-gradient(180deg,rgba(9,22,27,.9),rgba(6,14,17,.86));border:1px solid var(--tld);border-top:2px solid var(--tl)}
+.st2stats h3{margin:0;font:700 18px Orbitron}.st2stats .c{font-size:12px;color:#9fc8c8;margin-bottom:8px}
+.st2panel{position:absolute;right:24px;top:24px;bottom:62px;width:min(640px,calc(100vw - 300px));display:flex;flex-direction:column;background:var(--pn);border:1px solid var(--tld);box-shadow:0 0 40px rgba(0,0,0,.6),0 0 0 1px rgba(95,224,208,.08)}
+.st2ph{height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 18px;font:700 15px Orbitron;background:url(ui/PanelTitleSettings.png) 0 0/100% 100% no-repeat,linear-gradient(90deg,#123038,#0a1a20);border-bottom:1px solid var(--tld)}
+.st2x{all:unset;cursor:pointer;width:30px;height:30px;display:grid;place-items:center;color:#9fc8c8}.st2x:hover{color:#fff}
+.st2pb{flex:1;overflow:auto;padding:14px 16px}
+.st2pb::-webkit-scrollbar{width:8px}.st2pb::-webkit-scrollbar-thumb{background:#1f4a50}
+#ovGx .gxcard{background:linear-gradient(180deg,rgba(14,32,38,.85),rgba(8,18,22,.85));border:1px solid var(--tld);border-radius:2px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+#ovGx .gxb{background:url(ui/BtnDefault.png) 0 0/100% 100% no-repeat;border:0;border-radius:0;color:#d8eeee;padding:9px 16px}
+#ovGx .gxb:hover{filter:brightness(1.5)}#ovGx .gxb.pri{background:url(ui/BtnNext.png) 0 0/100% 100% no-repeat;border:0;padding:10px 34px 10px 16px}#ovGx .gxb.warn{box-shadow:inset 0 -2px 0 var(--or)}
+#ovGx .gxtabs{display:none}
+.yd{display:grid;grid-template-columns:210px 1fr;gap:12px;min-height:100%}
+.ydl{display:flex;flex-direction:column;gap:4px}
+.ydr{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid transparent;background:rgba(10,24,28,.6)}
+.ydr:hover{border-color:var(--tld)}.ydr.on{border-color:var(--tl);background:rgba(20,50,56,.7)}.ydr b{font:600 13px Orbitron;display:block}.ydr small{color:#ffd24a;font-size:12px}
+.ydi{border:1px solid var(--tld);background:rgba(6,14,17,.7)}
+.ydh{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:linear-gradient(90deg,#1a3e46,#0c2026);font:700 15px Orbitron}
+.ydg{display:grid;grid-template-columns:1fr 1fr}
+.ydrow{display:flex;justify-content:space-between;align-items:center;padding:5px 12px;border-bottom:1px solid rgba(31,74,80,.5);font-size:13px}.ydrow b{display:flex;gap:8px;align-items:center}
+.up{color:var(--gn)}.dn{color:#ff6a5a}.eq{color:#6ab0ff}
+.slots2{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.tile{all:unset;cursor:pointer;width:96px;height:72px;box-sizing:border-box;padding:6px;display:flex;flex-direction:column;justify-content:space-between;background:url(ui/ItemDisable.png) 0 0/100% 100% no-repeat;font-size:11px;line-height:1.2;color:#e6f6f6}
+.tile.empty{background-image:url(ui/ItemEnable.png);color:#6a8a8a;cursor:default}.tile.fallen{box-shadow:inset 0 -3px 0 #b07cff}.tile.light{box-shadow:inset 0 -3px 0 #ffd24a}
+.tile .t{font:700 10px Orbitron;color:var(--tl)}.tile:not(.empty):hover{filter:brightness(1.4)}
+@media(max-width:860px){.st2side{width:200px}.st2side button{width:190px;font-size:12px}.st2panel{left:210px;right:8px;width:auto}.st2stats{display:none}.yd{grid-template-columns:1fr}}`;document.head.appendChild(st);})();
+// ---------- hangar bay backdrop ----------
+const UIBG=new Image();UIBG.src='ui/Background.jpg';
+const TICKER=['Concord passes the Kade Act: every colony gets a Viatores escort by spring.','Senator Rourke: "Humanity crossed the void on its own two feet. We\'ll defend it the same way."','Compline watch, all quiet. Keep us, Lord, as the apple of your eye.','Ledger League shares up again after record ore shipments from Ceres.','Crew: "Born on the Moon, never seen rain. Still feel homesick for it."','Red Drift raids reported near the Belt. Travel in pairs.','Tranquility listening array logs new grey contacts near Saturn.','Remnant scholars on Ceres translate another hand-copied psalm.','Father Mbeki\'s chapel at the Maw is open at Lauds and Compline.'];
+let gxYardSel=null,gxBayRAF=0;
+function gxBayLoop(){cancelAnimationFrame(gxBayRAF);const t0=performance.now();const step=now=>{const cv2=$('gxBay');if(!cv2||$('ovGx').hidden)return;const dpr=Math.min(2,devicePixelRatio||1),w=cv2.clientWidth,h=cv2.clientHeight;
+  if(cv2.width!==Math.round(w*dpr)){cv2.width=Math.round(w*dpr);cv2.height=Math.round(h*dpr);}const c=cv2.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);const t=(now-t0)/1000,S=SOLI(gx.at),FC={Viatores:'#ffd24a',Concord:'#5cf0a0','Ledger League':'#ff9a3a'}[S.st.fac]||'#5fe0d0';
+  c.fillStyle='#03080b';c.fillRect(0,0,w,h);if(UIBG.complete&&UIBG.naturalWidth){const sc=Math.max(w/UIBG.naturalWidth,h/UIBG.naturalHeight);c.globalAlpha=.85;c.drawImage(UIBG,(w-UIBG.naturalWidth*sc)/2,(h-UIBG.naturalHeight*sc)/2,UIBG.naturalWidth*sc,UIBG.naturalHeight*sc);c.globalAlpha=1;}
+  const panel=gxTab!=='hangar',cx=panel?Math.max(300,(w-Math.min(640,w-300)-24)/2+150):w*.58,hy=h*.62;
+  // hangar walls + window to space
+  c.fillStyle='rgba(2,6,9,.55)';c.fillRect(0,0,w,h);const g=c.createLinearGradient(0,0,0,h*.45);g.addColorStop(0,'rgba(30,70,80,.0)');g.addColorStop(1,'rgba(30,70,80,.25)');c.fillStyle=g;c.fillRect(0,0,w,h*.45);
+  c.save();c.beginPath();c.moveTo(w*.18,h*.06);c.lineTo(w*.95,h*.06);c.lineTo(w*.88,h*.34);c.lineTo(w*.25,h*.34);c.closePath();c.clip();c.fillStyle='#01040a';c.fillRect(0,0,w,h);for(let i=0;i<120;i++){c.fillStyle=`rgba(210,230,255,${(i*37%10)/12})`;c.fillRect((i*137+t*6)%w,(i*71)%(h*.36),1.5,1.5);}
+  const pc=S.planet?S.planet.c:['#8aa','#123'];const pg=c.createRadialGradient(w*.78,h*.3,10,w*.78,h*.3,h*.32);pg.addColorStop(0,pc[0]);pg.addColorStop(1,pc[1]);c.fillStyle=pg;c.beginPath();c.arc(w*.8,h*.36,h*.3,0,TAU);c.fill();c.restore();
+  c.strokeStyle='#1f4a50';c.lineWidth=6;c.beginPath();c.moveTo(w*.18,h*.06);c.lineTo(w*.95,h*.06);c.lineTo(w*.88,h*.34);c.lineTo(w*.25,h*.34);c.closePath();c.stroke();for(let i=1;i<6;i++){const x0=w*.18+(w*.77)*i/6,x1=w*.25+(w*.63)*i/6;c.lineWidth=3;c.beginPath();c.moveTo(x0,h*.06);c.lineTo(x1,h*.34);c.stroke();}
+  // floor
+  c.fillStyle='#0a1418';c.beginPath();c.moveTo(0,h*.44);c.lineTo(w,h*.44);c.lineTo(w,h);c.lineTo(0,h);c.fill();c.strokeStyle='rgba(95,224,208,.10)';c.lineWidth=1;
+  for(let i=-12;i<=12;i++){c.beginPath();c.moveTo(cx+i*40,h*.44);c.lineTo(cx+i*220,h);c.stroke();}for(let k=0;k<9;k++){const y=h*.44+Math.pow(k/8,1.8)*h*.56;c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();}
+  c.fillStyle=FC;c.globalAlpha=.55;for(let i=0;i<14;i++){c.fillRect(((i*120+t*30)%(w+120))-60,h*.44-3,40,3);}c.globalAlpha=1;
+  // landing pad
+  c.save();c.translate(cx,hy+60);c.scale(1,.32);const R=Math.min(w,h)*.3;c.fillStyle='#10252b';c.beginPath();c.arc(0,0,R,0,TAU);c.fill();c.strokeStyle='#2a6066';c.lineWidth=8;c.stroke();c.strokeStyle=FC;c.lineWidth=3;c.beginPath();c.arc(0,0,R*.8,0,TAU);c.stroke();
+  for(let i=0;i<16;i++){const a=i/16*TAU+t*.4;c.fillStyle=(i+Math.floor(t*4))%4?'rgba(95,224,208,.4)':'#fff';c.beginPath();c.arc(Math.cos(a)*R*.9,Math.sin(a)*R*.9,6,0,TAU);c.fill();}
+  const gl=c.createRadialGradient(0,0,10,0,0,R*.8);gl.addColorStop(0,'rgba(95,224,208,.25)');gl.addColorStop(1,'rgba(95,224,208,0)');c.fillStyle=gl;c.beginPath();c.arc(0,0,R*.8,0,TAU);c.fill();c.restore();
+  // the ship
+  const sc=Math.min(w,h)/115*(panel?.8:1);c.save();c.globalAlpha=.35;c.translate(cx,hy+60);c.scale(1,.3);c.fillStyle='#000';c.beginPath();c.ellipse(0,0,30*sc*SH().size,18*sc*SH().size,0,0,TAU);c.fill();c.restore();
+  drawShipArt(c,gx.ship,cx,hy-10+Math.sin(t*1.2)*6,sc,-.32+Math.sin(t*.35)*.12,t,false);
+  gxBayRAF=requestAnimationFrame(step);};gxBayRAF=requestAnimationFrame(step);}
+// ---------- the new station screen ----------
+const _gxRenderDock4=gxRenderDock;
+gxRenderDock=function(){const id=gx.at,S=SOLI(id),St=S.st,sh=SH(),d=$('ovGx');if(!gxTab||gxTab==='missions'&&!d.dataset.ui)gxTab=gxTab||'hangar';d.dataset.ui=1;
+  const FC={Viatores:'#ffd24a',Concord:'#5cf0a0','Ledger League':'#ff9a3a'}[St.fac]||'#5fe0d0';
+  const tabs=[['hangar','Hangar'],['missions','Missions'+(gx.offers[id]&&gx.offers[id].list.some(m=>m.story)?' ★':'')],['trade','Trade & Repair'],['outfit','Outfitting'],...(St.ships.length||gx.owned.length>1?[['yard','Shipyard']]:[]),['sim','Sim Hangar'],['launch','Launch']];
+  const L=gxPreview(),hullNow=gx.hull==null?L.hull:Math.round(gx.hull);
+  const title=(tabs.find(x=>x[0]===gxTab)||['',''])[1];
+  const stats=`<div class="st2stats"><h3>${esc(sh.n)}</h3><div class="c">${esc(sh.cls)}</div><div class="gxstat"><span>Hull</span><b>${hullNow} / ${L.hull}</b><span>Shield</span><b>${L.shield||'none'}</b><span>Cargo hold</span><b>${cargoUsed()} / ${cargoCap()} t</b><span>Missiles</span><b>${gx.missiles} / ${missileCap()}</b><span>Crew seats</span><b>${sh.seats}</b><span>Slots</span><b>${Object.entries(sh.slots).filter(([,n])=>n).map(([t,n])=>n+' '+SLOTN[t]).join(' · ')}</b><span>Active missions</span><b>${gx.missions.length||'none'}</b></div></div>`;
+  const body=gxTab==='yard'?gxYardHtml():gxTab==='outfit'?gxOutfitHtml():gxTabHtml();
+  d.innerHTML=`<div class="st2"><canvas id="gxBay" class="st2bay"></canvas>
+    <div class="st2top"><div class="st2emb" style="--fc:${FC}">✦</div><div><b>${esc(St.n)}</b><br><span>${esc(St.fac)}</span><br><span>${esc(S.n)}</span></div></div>
+    <div class="st2side">${tabs.map(([k,n],i)=>`<button data-tab="${k}" class="${gxTab===k?'on':''}"><span class="n">${i+1}.</span>${n}</button>`).join('')}<button data-g="map"><span class="n">M.</span>Sector map</button></div>
+    ${gxTab==='hangar'?stats:`<div class="st2panel"><div class="st2ph"><span>${title}</span><button class="st2x" data-tab="hangar" title="Close">✕</button></div><div class="st2pb gxbody">${body}</div></div>`}
+    <div class="st2bot"><button class="st2quit" data-g="quit">Save & quit</button><div class="st2tick"><span>${TICKER.map(esc).join('   +++   ')}</span></div><div class="st2cargo">${cargoUsed()} / ${cargoCap()} t</div><div class="st2cr">₡ ${gx.cr.toLocaleString()}</div><button class="st2go" data-tab="launch">Launch</button></div></div>`;
+  gxBayLoop();};
+// number keys switch station sections
+addEventListener('keydown',e=>{if(state!=='docked'||$('ovGx').hidden||$('gxModal'))return;const n=+((e.code.match(/^Digit([1-9])$/)||[])[1]||0);if(n){const b=document.querySelectorAll('#ovGx .st2side [data-tab]')[n-1];if(b)b.click();}if(e.code==='KeyM')$('ovGx').querySelector('[data-g="map"]')?.click();if(e.code==='Escape'&&gxTab!=='hangar'){gxTab='hangar';gxRenderDock();}});
+// ---------- shipyard with stat comparison ----------
+function gxStatsOf(k){const s=GXSHIPS[k];return[['Hull',100+s.hull,1],['Built-in shield',s.shield,1],['Cargo hold',s.cargo+' t',1,s.cargo],['Weapon slots',s.slots.W,1],['Defense slots',s.slots.D,1],['Engine slots',s.slots.E,1],['Utility slots',s.slots.U,1],['Crew seats',s.seats,1],['Speed',Math.round(s.spd*100)+'%',1,s.spd],['Handling',Math.round(s.turn*100)+'%',1,s.turn],['Price','₡'+s.cost.toLocaleString(),0,s.cost]];}
+function gxYardHtml(){const St=SOLI(gx.at).st,list=[...new Set([...gx.owned,...St.ships])];if(!gxYardSel||!list.includes(gxYardSel))gxYardSel=list.find(k=>k!==gx.ship)||list[0];
+  const k=gxYardSel,s=GXSHIPS[k],cur=gxStatsOf(gx.ship),sel=gxStatsOf(k),own=gx.owned.includes(k),flying=gx.ship===k;
+  const rows=sel.map((r,i)=>{const a=r[3]!=null?r[3]:r[1],b=cur[i][3]!=null?cur[i][3]:cur[i][1];const ic=i===sel.length-1?'':flying||a===b?'<span class="eq">■</span>':a>b?'<span class="up">▲</span>':'<span class="dn">▼</span>';return`<div class="ydrow"><span>${r[0]}</span><b>${r[1]} ${ic}</b></div>`;}).join('');
+  return`<div class="yd"><div class="ydl">${list.map(q=>`<button class="ydr ${q===k?'on':''}" data-g="ysel" data-k="${q}"><canvas data-art="${q}" width="120" height="60" style="width:64px;height:32px"></canvas><span><b>${esc(GXSHIPS[q].n)}</b><small>${gx.ship===q?'Flying':gx.owned.includes(q)?'Owned':'₡'+GXSHIPS[q].cost.toLocaleString()}</small></span></button>`).join('')}</div>
+    <div class="ydi"><div class="ydh"><span>${esc(s.n)}</span><span style="font:12px Inter;color:#9fc8c8">${esc(s.cls)}</span></div><canvas data-art="${k}" data-big="1" width="420" height="150" style="width:100%;background:radial-gradient(ellipse at center,#14343a,#050c0f 70%)"></canvas>
+    ${rows}<div style="padding:10px 12px;font-size:13px;color:#b8d0d0">${esc(s.d)}</div>
+    <div class="gxrow" style="padding:0 12px 12px;justify-content:flex-end">${flying?'<span class="gxtag" style="color:var(--gn);border-color:var(--gn)">You are flying this ship</span>':own?`<button class="gxb pri" data-g="switch" data-k="${k}">Fly this ship</button>`:`<button class="gxb pri" data-g="buyship" data-k="${k}" ${gx.cr<s.cost?'disabled':''}>Buy for ₡${s.cost.toLocaleString()}</button>`}</div></div></div>`;}
+// ---------- outfitting with slot tiles ----------
+function gxOutfitHtml(){const St=SOLI(gx.at).st,sh=SH();const ic={W:'⟡ WEAPON',D:'⛨ DEFENSE',E:'➤ ENGINE',U:'⚙ UTILITY'};
+  const cls=k=>{const o=GXMOD[k].o;return o.includes('Fallen')?'fallen':o.includes('Shining')||o.includes('Light')?'light':'';};
+  let h=`<div class="gxsub" style="margin-bottom:6px">Click a fitted module to move it to storage. <span style="color:#ffe08a">Gold</span> = Light tech, <span style="color:#b07cff">violet</span> = Fallen shadow tech.</div>`;
+  for(const t in SLOTN){const n=sh.slots[t];if(!n)continue;h+=`<div class="gxk">${SLOTN[t]} slots</div><div class="slots2">`;for(let i=0;i<n;i++){const k=gx.fit[t][i];h+=k?`<button class="tile ${cls(k)}" data-g="unfit" data-k="${k}" title="${esc(GXMOD[k].d)}"><span class="t">${ic[t]}</span>${esc(GXMOD[k].n)}</button>`:`<span class="tile empty"><span class="t">${ic[t]}</span>empty</span>`;}h+='</div>';}
+  if(sh.freeCloak)h+=`<div class="gxk">Built in: Cloaking Device (press C)</div>`;
+  h+=`<div class="gxh" style="font-size:14px;margin:10px 0 6px">Storage</div>`+(gx.inv.length?gx.inv.map((k,i)=>{const m=GXMOD[k],free=gx.fit[m.t].length<sh.slots[m.t];return`<div class="gxcard gxrow" style="justify-content:space-between"><span><b>${esc(m.n)}</b> <span class="gxk">${SLOTN[m.t]}</span></span><span class="gxrow"><button class="gxb" data-g="fit" data-i="${i}" ${free?'':'disabled'}>${free?'Fit':'No free slot'}</button><button class="gxb" data-g="sellmod" data-i="${i}">Sell ₡${Math.round(m.c/2)}</button></span></div>`;}).join(''):'<p class="gxsub">Nothing in storage.</p>');
+  if(St.mods.length)h+=`<div class="gxh" style="font-size:14px;margin:12px 0 6px">For sale here</div>`+St.mods.map(k=>modCard(k,'buymod',`Buy ₡${GXMOD[k].c.toLocaleString()}`,gx.cr<GXMOD[k].c)).join('');else h+='<p class="gxsub">No outfitter at this station.</p>';return h;}
+$('ovGx').addEventListener('click',e=>{const b=e.target.closest('[data-g="ysel"]');if(b){gxYardSel=b.dataset.k;gxRenderDock();}},true);
+// bigger thumbnails for the shipyard preview
+new MutationObserver(()=>{for(const c of document.querySelectorAll('#ovGx canvas[data-big]')){if(c.dataset.big2)continue;c.dataset.big2=1;const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);drawShipArt(x,c.dataset.art,c.width/2,c.height/2,3.4,-.2,0,true);}}).observe(document.body,{childList:true,subtree:true});
+const _gxDock4=gxDock;gxDock=function(id,quiet,tab){_gxDock4(id,quiet,tab||'hangar');};
 /* ---------- loop ---------- */
 setup(sel);renderHangar();netInit();$('btnMulti').onclick=netOpen;menuOpen('main');
 let last=performance.now(),T=0;
