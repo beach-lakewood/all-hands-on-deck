@@ -6779,15 +6779,13 @@ const TUTR=[[3350,1650,150],[3950,1250,150],[4350,1850,150],[3800,2500,150],[150
 const TUTC=[[1150,2150],[950,1750],[1250,1400]];
 const TUTW=[1750,950];
 const TUT=[
- {k:'thrust',t:'Engines',d:'Hold <b>W</b> to fire the main engines. Steer with <b>A</b> and <b>D</b>. <b>S</b> brakes.'},
+ {k:'thrust',t:'Engines',d:'Hold <b>W</b> to thrust, <b>S</b> to reverse. Turn with <b>A</b> / <b>D</b>, slide sideways with <b>Q</b> / <b>E</b>.'},
  {k:'rings',t:'Flight rings',d:'Fly through the gold rings in order. Follow the arrow.'},
  {k:'boost',t:'Boost',d:'Hold <b>Shift</b> to boost and reach the far ring.'},
  {k:'crates',t:'Pick up supplies',d:'Fly over the 3 supply crates to scoop them into your hold.'},
  {k:'salvage',t:'Salvage',d:'Stop next to the wreck and hold <b>R</b> to salvage it.'},
- {k:'gunner',t:'Gunner seat',d:'Press <b>Tab</b> to switch to the Gunner seat. Your AI pilot takes the helm.'},
- {k:'drones',t:'Target practice',d:'Aim with the mouse and hold <b>left click</b> to fire. Destroy the 4 target drones.'},
- {k:'pilot',t:'Back to the helm',d:'Press <b>Tab</b> until you are back in the <b>Pilot</b> seat.'},
- {k:'raider',t:'Live fire',d:'A Red Drift raider slipped past the patrol. Aim with the mouse, click to fire, and destroy it.'},
+ {k:'drones',t:'Front cannons',d:'Point your nose at a drone and hold <b>Space</b> or <b>left click</b> to fire the front cannons. Destroy the 4 target drones.'},
+ {k:'raider',t:'Live fire',d:'A Red Drift raider slipped past the patrol. Your top turret fires on its own; finish it with your front cannons.'},
  {k:'dock',t:'Return to the Academy',d:'Fly back to Deimos Academy, slow down, and hold <b>R</b> to dock.'}];
 const tutOn=()=>gx&&gx.tut&&!gx.tut.done&&!gx._guest;
 const tutStep=()=>TUT[gx.tut.i]||TUT[TUT.length-1];
@@ -6851,7 +6849,7 @@ function tutGraduate(skip){const T=gx.tut;T.done=1;gx.owned=gx.owned.filter(k=>k
     <div class="gxcard"><h4>Lantern · free</h4><p>${esc(GXSHIPS.lantern.d)}</p><p class="gxk">Keep all ₡6,000 for gear and add-ons.</p></div>
     <div class="gxcard"><h4>St. Brendan · ₡6,000</h4><p>${esc(GXSHIPS.courier.d)}</p><p class="gxk">A faster interceptor, but it takes all your graduation pay.</p></div>`,
     'Take the Lantern',()=>pick('lantern'),'Buy the St. Brendan',()=>pick('courier'));}
-function tutWelcome(){gxModal('Deimos Academy · 2350',`<p>Commander Hanna Okafor meets you on the flight deck.</p><p><i>"The Viatores are stretched thin, cadet, so we're running your final trials today. You'll fly the <b>Steadfast</b>, the Academy's own frigate. Don't get attached, she goes back when you're done.</i></p><p><i>Pass the trials and you earn your graduation pay, enough for a ship of your own."</i></p><p class="gxk">10 short trials: flying, boosting, picking up supplies, salvage, the gunner seat, and one real raider.</p>`,
+function tutWelcome(){gxModal('Deimos Academy · 2350',`<p>Commander Hanna Okafor meets you on the flight deck.</p><p><i>"The Viatores are stretched thin, cadet, so we're running your final trials today. You'll fly the <b>Steadfast</b>, the Academy's own frigate. Don't get attached, she goes back when you're done.</i></p><p><i>Pass the trials and you earn your graduation pay, enough for a ship of your own."</i></p><p class="gxk">8 short trials: flying, boosting, picking up supplies, salvage, front cannons, and one real raider.</p>`,
   'Begin the trials',()=>{gx.tut.seen=1;gxSave();gxEnter('deimos','dock');},'Skip training',()=>{gxModal('Skip the Academy trials?','<p>You start with the old <b>Lantern</b> and ₡1,500 instead of earning the ₡6,000 graduation pay.</p>','Skip them',()=>tutGraduate(true),'Go back',()=>setTimeout(tutWelcome,200));});}
 let tutIv=0;
 {const _dk=gxDock;gxDock=function(id,quiet,tab){const r=_dk.apply(this,arguments);if(id==='deimos'&&tutOn()){let n=0;clearInterval(tutIv);tutIv=setInterval(()=>{n++;if(!tutOn()||n>240||state==='play'){clearInterval(tutIv);return;}
@@ -7079,6 +7077,59 @@ function labDraw(){const c=LAB.cv,dpr=devicePixelRatio||1,W2=LW(),H2=LH();if(c.w
 function labLoop(now){if(!LAB||!LAB.on)return;LAB.raf=requestAnimationFrame(labLoop);let dt=Math.min(.05,(now-LAB.last)/1000);LAB.last=now;if(LAB.stop>0){LAB.stop-=dt;dt=0;}if(dt>0)labUpdate(dt);labDraw();}
 {const _mp=menuPanel;menuPanel=function(p){const r=_mp.apply(this,arguments);if(p==='main'){const box=$('menuBox'),row=box.querySelector('.mrow');if(row&&!box.querySelector('[data-m="lab"]')){const b=document.createElement('button');b.className='mbtn';b.dataset.m='lab';b.style.setProperty('--c','#ff6ad5');b.innerHTML='<b>Flight Lab</b><small>Test 4 flying and shooting styles</small>';row.parentNode.insertBefore(b,row);}}return r;};}
 $('menuBox').addEventListener('click',e=>{const b=e.target.closest('[data-m="lab"]');if(!b)return;e.stopImmediatePropagation();SND.ui&&SND.ui();labOpen(0);},true);
+
+/* ===================== GUNSHIP COMBAT: front cannons for the pilot, auto turret on top ===================== */
+// --- front cannons (the pilot's guns): bought as levels, they stay with you when you change ships
+const FCL=[null,
+ {n:'Mk I Autocannon',d:'One nose cannon. Reliable, nothing fancy.',c:0,rate:.34,dmg:9,spd:820,bar:[0],col:'#9dffb8'},
+ {n:'Mk II Twin Cannons',d:'Two cannons side by side. Twice the lead in the air.',c:2500,rate:.32,dmg:9,spd:860,bar:[-7,7],col:'#9dffb8'},
+ {n:'Mk III Heavy Twins',d:'Heavier slugs that fly faster and hit much harder.',c:6500,rate:.27,dmg:15,spd:960,bar:[-8,8],col:'#c8ff7a',big:1},
+ {n:'Mk IV Lance Battery',d:'Four linked lances that fire in pairs. Shreds anything you point at.',c:14000,rate:.17,dmg:13,spd:1150,bar:[-11,-4,4,11],col:'#7ff6ff',pairs:1}];
+const fcLv=()=>Math.max(1,Math.min(4,(gx&&gx.fc)||1));
+// --- auto turret: always a basic swivel gun on top; turret modules upgrade it
+Object.assign(GXMOD,{
+ tur2:{t:'W',n:'Tracking Turret',o:'Human',c:2200,d:'Auto turret upgrade. Turns faster, leads its target a little, misses less.'},
+ tur3:{t:'W',n:'Twin Point-Defense Turret',o:'Human (Mars-built)',c:5000,d:'Auto turret upgrade. Two barrels, quick tracking, good lead.'},
+ tur4:{t:'W',n:'Fire-Control Turret',o:'Human (Mars-built)',c:11000,d:'Auto turret upgrade. Computer-aimed: fast, accurate, and it rarely misses.'}});
+const TURT=[null,
+ {n:'Old Swivel Gun',rate:1.6,jit:.5,lead:0,turn:1.6,range:520,shots:1},
+ {n:'Tracking Turret',rate:.95,jit:.26,lead:.5,turn:3.2,range:600,shots:1},
+ {n:'Twin Point-Defense',rate:.6,jit:.15,lead:.85,turn:5,range:650,shots:2},
+ {n:'Fire-Control Turret',rate:.36,jit:.06,lead:1,turn:7,range:720,shots:1}];
+const turLv=()=>{try{const f=fitted();return f.includes('tur4')?4:f.includes('tur3')?3:f.includes('tur2')?2:1;}catch(e){return 1;}};
+for(const [id,list] of [['tur2',['anchor','deimos','ceres','jupiter']],['tur3',['mars','jupiter','saturn']],['tur4',['mars']]])for(const k of list){const S=SOLI(k);if(S&&S.st&&S.st.mods&&!S.st.mods.includes(id))S.st.mods.push(id);}
+for(const S of[...(typeof HOLLIS!=='undefined'?HOLLIS:[]),...(typeof KESSA!=='undefined'?KESSA:[])])if(S.st&&S.st.mods)for(const id of['tur3','tur4'])if(!S.st.mods.includes(id))S.st.mods.push(id);
+// --- the first ship gets a utility slot
+GXSHIPS.lantern.slots.U=Math.max(1,GXSHIPS.lantern.slots.U||0);
+// --- Gunship physics: heavy drift, strafing, reverse thrust, flight assist (V)
+let FASSIST=true;try{FASSIST=localStorage.getItem('viatores.assist')!=='off';}catch(e){}
+{const _ph=physics;physics=function(dt,U,D,L,R,B,S){if(typeof M!=='undefined'&&M&&M.gx&&S&&typeof LO!=='undefined'&&(S===LO.S)){const q=keys.KeyQ||keys.KeyE,act=U||D||(q&&seat==='captain');
+    S=Object.assign({},S,{drift:FASSIST?(act?.9:.32):.985,side:(S.acc||260)*.8,reverse:(S.acc||260)*.75,brake:0});}return _ph.call(this,dt,U,D,L,R,B,S);};}
+addEventListener('keydown',e=>{if(e.code!=='KeyV'||e.repeat||!(M&&M.gx)||state!=='play'||/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||''))return;FASSIST=!FASSIST;try{localStorage.setItem('viatores.assist',FASSIST?'on':'off');}catch(_){}toast(FASSIST?'Flight assist ON: the ship slows itself when you let go':'Flight assist OFF: pure drift, thrust the other way to stop');});
+// --- pilot fires the front cannons (Space or left click)
+let fcCd=0;
+function fcFire(){const L=FCL[fcLv()],s=ship,ca=Math.cos(s.a),sa=Math.sin(s.a);if(crew&&crew.stealthT>0)endStealth('fire');
+  const bars=L.pairs?(fcFire.side=(fcFire.side||0)^1)?L.bar.slice(0,2):L.bar.slice(2):L.bar;const m=(gx.ship==='seraph'?1.7:1);
+  for(const o of bars){const a=s.a+(Math.random()-.5)*.025;pbolts.push({x:s.x+ca*26-sa*o,y:s.y+sa*26+ca*o,vx:Math.cos(a)*L.spd+s.vx,vy:Math.sin(a)*L.spd+s.vy,life:1.15,dmg:L.dmg*m,fc:1,big:L.big,col:L.col});}
+  sfx(L.big?170:240,.09,'square',L.big?.045:.035,-140);s.vx-=ca*(L.big?14:8);s.vy-=sa*(L.big?14:8);fcCd=L.rate;}
+{const _u=gxUpdate;gxUpdate=function(dt){_u(dt);if(!gxs||state!=='play'||!ship)return;fcCd-=dt;
+  if(seat==='captain'&&(keys.Space||mouse.down)&&fcCd<=0&&!(typeof winT!=='undefined'&&winT>=0))fcFire();};}
+HINTS.captain='W/S thrust · A/D turn · Q/E strafe · Shift boost · Space or click: front cannons · V: flight assist · hold R: dock / salvage / mine · hold J: jump · Tab: seat · M map · Esc pause';
+// front cannon bolts look different: drawn on top
+{const _d=gxDraw;gxDraw=function(t){_d(t);ctx.save();ctx.globalCompositeOperation='lighter';for(const b of pbolts){if(!b.fc||b.life<=0)continue;const a=Math.atan2(b.vy,b.vx);ctx.save();ctx.translate(b.x,b.y);ctx.rotate(a);ctx.fillStyle=b.col;ctx.globalAlpha=.5;ctx.beginPath();ctx.ellipse(-4,0,b.big?16:12,b.big?6:4.5,0,0,TAU);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,0,b.big?8:6,b.big?3:2,0,0,TAU);ctx.fill();ctx.restore();}ctx.restore();};}
+// --- auto turret: worse aim at first, upgrades make it better
+{const _ag=aiGunner;aiGunner=function(dt){if(!(M&&M.gx))return _ag(dt);const s=ship,T=TURT[turLv()];let best=null,bd=T.range;
+  for(const e of enemies)if(e.on&&!e.dead&&!e.invuln&&!(e.cloakT>0)&&!e.hacked){const d=dist(e,s)-(e.boss?60:0);if(d<bd){bd=d;best=e;}}
+  let want=s.ta;if(best){const tt=dist(best,s)/GUN.speed*T.lead,bvx=best.vx!=null?best.vx:Math.cos(best.a)*(best.v||0),bvy=best.vy!=null?best.vy:Math.sin(best.a)*(best.v||0);want=Math.atan2(best.y+(bvy-s.vy)*tt-s.y,best.x+(bvx-s.vx)*tt-s.x);}
+  s.ta+=clamp(angDiff(s.ta,want),-T.turn*dt,T.turn*dt);
+  if(best&&Math.abs(angDiff(s.ta,want))<.25&&s.gcd<=0&&winT<0&&!gunJam&&!(crew&&crew.stealthT>0)&&brkOn('turret')){const ak=best.shield>0&&LO.has('ion')?'ion':dist(best,s)<260&&LO.has('flak')?'flak':'bolts';
+    for(let i=0;i<T.shots;i++)fireWeapon(ak,s.ta+(Math.random()-.5)*T.jit+(T.shots>1?(i-.5)*.05:0),T.jit*.5);s.gcd=T.rate*(gunMul||1);}};}
+// --- Outfitting: front cannon upgrades + what your turret is
+{const _o=gxOutfitHtml;gxOutfitHtml=function(){const lv=fcLv(),L=FCL[lv],N=FCL[lv+1],T=TURT[turLv()];
+  const card=`<div class="gxcard" style="border-color:#5cf0a0"><h4>Front cannons · ${L.n}</h4><p>${L.d} Yours to aim: point the nose and press Space or click.</p>${N?`<div class="gxrow" style="justify-content:space-between;margin-top:6px"><span class="gxk">Next: <b>${N.n}</b>. ${N.d}</span><button class="gxb pri" data-g="fcbuy" ${gx.cr<N.c?'disabled':''}>Upgrade · ₡${N.c.toLocaleString()}</button></div>`:'<p class="gxk">Fully upgraded.</p>'}</div>
+  <div class="gxcard"><h4>Auto turret · ${T.n}</h4><p class="gxk">Fires on its own at the nearest enemy. Fit a turret module in a weapon slot to upgrade it: Tracking Turret, Twin Point-Defense, Fire-Control Turret. Other weapon modules change what it shoots.</p></div>`;
+  return card+_o();};}
+$('ovGx').addEventListener('click',e=>{const b=e.target.closest('[data-g="fcbuy"]');if(!b||b.disabled)return;e.stopImmediatePropagation();const lv=fcLv(),N=FCL[lv+1];if(!N||gx.cr<N.c)return;gx.cr-=N.c;gx.fc=lv+1;gxSave();gxRenderDock();toast(`Installed ${N.n}`);sfx(660,.12,'triangle',.06);},true);
 
 /* ---------- loop ---------- */
 setup(sel);renderHangar();netInit();$('btnMulti').onclick=netOpen;menuOpen('main');
