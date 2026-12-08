@@ -3514,7 +3514,7 @@ function gxDock(id,quiet,tab){const S=SOLI(id);if(!S||!S.st){gxEnter(id,'jump');
     else if(m.type==='mining'&&m.at===id&&(gx.cargo[m.item]||0)>=m.n){gx.cargo[m.item]-=m.n;if(!gx.cargo[m.item])delete gx.cargo[m.item];gxComplete(m);}}
   if(!gx.offers[id]||gx.offers[id].t<(gx.visits[id]||0)||!gx.offers[id].list.length)gx.offers[id]={t:(gx.visits[id]||0)+1,list:gxGenOffers(id)};
   gxTab=tab||'missions';$('ovGx').hidden=false;gxRenderDock();gxSave();
-  if(id==='anchor'&&!gx.met.okafor){gx.met.okafor=1;gxSave();gxModal('Tranquility Anchor · 2350','Commander Hanna Okafor meets you on the flight deck.<br><br><i>"The Viatores are stretched thin, so the Academy is graduating you early. You get the oldest ship in the yard: the <b>Lantern</b>. Slow, stubborn, handles like a cargo crate. Bring her back in one piece."</i><br><br>Take a mission from the board, outfit your ship, then <b>Launch</b>. Out in space: hold <b>R</b> to dock, salvage wrecks and mine ore. Fly into a <b>jump point</b> and hold <b>J</b> to pick another sector.','Aye, Commander');}}
+  if(id==='anchor'&&!gx.met.okafor){gx.met.okafor=1;gxSave();gxModal('Tranquility Anchor · 2350','Commander Hanna Okafor meets you on the flight deck.<br><br><i>"The Viatores are stretched thin, so the Academy is graduating you early. You get the oldest ship in the yard: the <b>Lantern</b>. Slow, stubborn, handles like a cargo crate. Bring her back in one piece."</i><br><br>Your first <b>★ main quest</b> is coming in now. It runs the whole game, and each new chapter arrives on its own. You can also carry <b>one side quest</b> from the Missions board. Press <b>L</b> any time for your Journal. Out in space: hold <b>R</b> to dock, salvage wrecks and mine ore. Fly into a <b>jump point</b> and hold <b>J</b> to pick another sector.','Aye, Commander');}}
 function gxGenOffers(id){const out=[],S=SOLI(id);
   const st=STORY[gx.story];if(st&&st.at===id&&!gx.missions.some(m=>m.id===st.id))out.push(Object.assign({story:1},st));
   const others=SYS(gxSysOf(id)).filter(s=>s.id!==id),rnd=a=>a[Math.random()*a.length|0];
@@ -3580,7 +3580,7 @@ $('ovGx').addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');i
   if(g==='take'){const o=gx.offers[gx.at].list.find(m=>m.id===k);if(!o)return;
     if((o.type==='story'||o.type==='choice')&&o.id!=='s4'){gxStoryEnd(o);return;}
     if(o.type==='story'){gx.offers[gx.at].list=gx.offers[gx.at].list.filter(m=>m!==o);gx.story=Math.max(gx.story,STORY.findIndex(s=>s.id===o.id)+1);gx.cr+=o.reward;gx.flags.gate=1;gx.offers={};gx.offers[gx.at]={t:(gx.visits[gx.at]||0)+1,list:gxGenOffers(gx.at)};gxSave();gxRenderDock();
-      gxModal('The Creed at the Gate',`Father Mbeki reads the Creed over the open channel while the gate's ring lights up, one segment at a time.<br><br><i>"...of all things visible and invisible."</i><br><br><b>The Jacob Gate is open.</b> +₡${o.reward}<br><br>Launch, fly into the gate and hold <b>J</b> to cross to <b>Hollis</b>. Father Mbeki has one more request on the board.`,'Amen');return;}
+      gxModal('The Creed at the Gate',`Father Mbeki reads the Creed over the open channel while the gate's ring lights up, one segment at a time.<br><br><i>"...of all things visible and invisible."</i><br><br><b>The Jacob Gate is open.</b> +₡${o.reward}<br><br>Launch, fly into the gate and hold <b>J</b> to cross to <b>Hollis</b>. Your next main quest is already in your log.`,'Amen');return;}
     if(o.type==='deliver'&&!addCargo('parcel',1)){toast('No cargo space for the parcel',true);return;}
     gx.missions.push(Object.assign({},o,{have:0}));gx.offers[gx.at].list=gx.offers[gx.at].list.filter(m=>m!==o);gxSave();gxRenderDock();return;}
   if(g==='drop'){const m=gx.missions.find(m=>m.id===k);if(m&&m.type==='deliver'&&gx.cargo.parcel){gx.cargo.parcel--;if(!gx.cargo.parcel)delete gx.cargo.parcel;}gx.missions=gx.missions.filter(m=>m.id!==k);gxSave();gxRenderDock();return;}
@@ -4093,7 +4093,7 @@ body.gxtrk #hudC{top:var(--trkh,58px)!important}
 .st2panel{bottom:140px!important}`;document.head.appendChild(st);
   const d=document.createElement('div');d.id='gxTrack';d.hidden=true;document.body.appendChild(d);})();
 let gxTrkT=0;
-const _hud6=hud;hud=function(){_hud6();const on=M&&M.gx&&gx&&!gx._guest&&state==='play'&&gx.missions.some(m=>!m.done);const d=$('gxTrack');
+const _hud6=hud;hud=function(){_hud6();const on=M&&M.gx&&gx&&!gx._guest&&state==='play';const d=$('gxTrack');
   if(on){gxTrkT-=.016;if(gxTrkT<=0||d.hidden){gxTrkT=.25;d.innerHTML=gxTrackHtml();}d.hidden=false;document.body.classList.add('gxtrk');document.body.style.setProperty('--trkh',(d.offsetHeight+6)+'px');}
   else if(!d.hidden){d.hidden=true;document.body.classList.remove('gxtrk');}
   gxSeatBtn();};
@@ -4109,7 +4109,7 @@ function gxMapBadge(s){if(!gx)return'';const ms=gx.missions.filter(m=>!m.done&&g
 const _gxRenderDock6=gxRenderDock;gxRenderDock=function(){if(gxTab==='launch')gxTab='hangar';_gxRenderDock6();const d=$('ovGx');
   d.querySelectorAll('.st2side [data-tab="launch"],.st2bot .st2go').forEach(e=>e.remove());
   const st=d.querySelector('.st2');if(st){const b=document.createElement('button');b.className='st2launch';b.dataset.g='undock';b.innerHTML=`<b>LAUNCH</b><small>${NET.on&&NET.game?'with your crew':'as Pilot · Tab to switch seats'}</small>`;st.appendChild(b);
-    if(gx.missions.length){const tr=document.createElement('div');tr.id='gxTrackDock';tr.style.cssText='position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:3';tr.innerHTML=`<div id="gxTrackD">${gxTrackHtml()}</div>`;st.appendChild(tr);}}
+    if(gx){const tr=document.createElement('div');tr.id='gxTrackDock';tr.style.cssText='position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:3';tr.innerHTML=`<div id="gxTrackD">${gxTrackHtml()}</div>`;st.appendChild(tr);}}
   // renumber menu
   d.querySelectorAll('.st2side [data-tab] .n').forEach((n,i)=>n.textContent=(i+1)+'.');};
 /* ===================== UPDATE 4 · PART 1: WINGMEN (separate ships in co-op) ===================== */
@@ -4901,6 +4901,113 @@ function playIntro(done){let d=$('introCv');if(!d){d=document.createElement('can
 const _gxDock13=gxDock;gxDock=function(id,quiet,tab){if(gx&&gx.flags&&gx.flags.introPending&&!gx._guest){delete gx.flags.introPending;gxSave();playIntro(()=>_gxDock13(id,quiet,tab));return;}return _gxDock13(id,quiet,tab);};
 const _menuPanel13=menuPanel;menuPanel=function(p){const r=_menuPanel13(p);if(p==='codex'){const row=$('menuBox').querySelector('.mrow');if(row){const b=document.createElement('button');b.className='mmini';b.dataset.m='intro';b.textContent='▶ Watch the intro';row.prepend(b);}}return r;};
 $('ovMenu').addEventListener('click',e=>{const b=e.target.closest('[data-m="intro"]');if(b){e.stopImmediatePropagation();audInit();SND.ui();playIntro(()=>{});}},true);
+
+/* ===================== UPDATE 6: MAIN QUEST (always automatic) + ONE SIDE QUEST + CAPTAIN'S GUIDE ===================== */
+const MAINQ={name:'Light in the Dark',goal:'The Fallen are waking. The Cradle has forgotten how to pray. The Remnant is scattered across the stars. Follow the Lantern\'s road: find out what the Fallen want, and bring the light home.',
+  acts:[['Act I · The Lantern',0,12],['Act II · The Breach',12,18]],
+  sum:{s1:'Cleared raiders from the Ceres lanes.',s2:'Recovered Europa\'s data cores.',s3:'Found out why Titan Station went dark.',s4:'Opened the Jacob Gate.',s5:'Crossed into the Hollis system.',s6:'Defeated the Drift Queen.',s7:'Recovered Kade\'s last log.',s8:'Heard the signal from Old Earth.',
+    s9:'Reached the Cradle Holdouts on Old Earth.',s10:'Recovered the vault seals under the cathedral.',s11:'Decided what to do with the Ledger.',s12:'Brought down the Hollow Lance.',s13:'Passed through the Breach.',s14:'Brought grain through the Kessa blockade.',
+    s15:'Held the colony streets against the Choir.',s16:'Answered Director Hart.',s17:'Broke Hart\'s flagship, the Fine Print.',s18:'Shattered the Pale Regent\'s throne.'}};
+const SCENE=t=>t==='story'||t==='choice';
+const mainCur=()=>gx&&STORY[gx.story]||null;
+const mainActive=()=>{const c=mainCur();return c&&gx.missions.find(m=>m.id===c.id);};
+const sideCount=()=>gx.missions.filter(m=>!m.story&&!m.done).length;
+const firstLine=t=>{t=String(t).replace(/^"|"$/g,'');const i=t.search(/[.!?](\s|$)/);return i>0?t.slice(0,i+1):t;};
+function stName(id){const S=SOLI(id);return S.st?S.st.n:S.n;}
+// story jobs never appear on the board any more: the main quest arrives on its own
+const _gxGenOffers14=gxGenOffers;gxGenOffers=function(id){return _gxGenOffers14(id).filter(m=>!m.story);};
+function mainTake(o){gx.offers[gx.at]=gx.offers[gx.at]||{t:(gx.visits[gx.at]||0)+1,list:[]};gx.offers[gx.at].list.unshift(o);
+  const b=document.createElement('button');b.dataset.g='take';b.dataset.k=o.id;b.hidden=true;$('ovGx').appendChild(b);b.click();b.remove();}
+let mainBusy=0;
+function mainAuto(){if(!gx||gx._guest||mainBusy>0||document.querySelector('#gxModal')||!$('introCv')?.hidden&&$('introCv'))return;if(!(state==='docked'||state==='play')||!(M&&M.gx||state==='docked'))return;
+  const c=mainCur();if(!c||mainActive())return;const n=gx.story+1;
+  if(SCENE(c.type)){if(state==='docked'&&gx.at===c.at){mainBusy=1;setTimeout(()=>mainBusy=0,1500);mainTake(Object.assign({story:1},c));}return;}
+  const m=Object.assign({story:1},c,{have:0});gx.missions.push(m);gxSave();mainBusy=1;setTimeout(()=>mainBusy=0,1200);
+  const where=gxMissionWhere(m).l;
+  if(state==='docked'){gxRenderDock();gxModal(`Main quest · Chapter ${n} of ${STORY.length}`,`<div style="color:#ffd24a;font-weight:700;font-size:17px;margin-bottom:6px">★ ${esc(c.title)}</div><b>${esc(c.giver)}:</b> <i>${esc(c.text)}</i><br><br><span class="gxk">Next step: ${esc(where)}${c.reward?` · Reward ₡${c.reward}`:''}</span>`,'Aye, Captain');}
+  else{toast(`${c.giver.replace(/ \(.*\)/,'')}: "${firstLine(c.text)}"`);setTimeout(()=>toast(`★ New main quest: ${c.title} · ${where} · press L for your Journal`),400);sfx(660,.25,'triangle',.06,220);}
+  setTimeout(()=>guideShow('main'),900);}
+setInterval(()=>{try{mainAuto();guideCheck();}catch(e){console.error(e);}},500);
+// one side quest at a time (plus the main quest)
+const _gxRenderDock14=gxRenderDock;gxRenderDock=function(){_gxRenderDock14();const d=$('ovGx');if(gxTab==='missions'){guideShow('board');const full=sideCount()>=1;
+    d.querySelectorAll('[data-g="take"]').forEach(b=>{if(full){b.disabled=true;b.title='You already have a side quest';}});
+    d.querySelectorAll('.gxsub').forEach(s=>{if(s.textContent.startsWith('Up to 3 missions'))s.innerHTML=`You carry <b style="color:#ffd24a">one ★ main quest</b> (it always comes to you automatically) and <b>one side quest</b> at a time. ${full?'<b style="color:#ff8a6a">Finish or drop your current side quest to take another.</b>':'Side quests are optional: credits, reputation, parts and good deeds.'}`;});}
+  const side=d.querySelector('.st2side');if(side&&!side.querySelector('[data-g="journal"]')){const b=document.createElement('button');b.dataset.g='journal';b.innerHTML='<span class="n">L</span>Journal';side.insertBefore(b,side.querySelector('[data-g="map"]'));}};
+$('ovGx').addEventListener('click',e=>{const b=e.target.closest('[data-g="journal"]');if(b){e.stopImmediatePropagation();SND.ui();journalOpen();return;}
+  const t=e.target.closest('[data-g="take"]');if(t&&!t.hidden&&sideCount()>=1){const o=(gx.offers[gx.at]||{list:[]}).list.find(m=>m.id===t.dataset.k);if(o&&!o.story){e.stopImmediatePropagation();toast('You already have a side quest. Finish or drop it first.',true);}}},true);
+// tracker: MAIN line always first, then the side quest
+gxTrackHtml=function(){if(!gx)return'';const c=mainCur(),m=mainActive();let h='';
+  if(m){const w=gxMissionWhere(m),p=gxMissionProg(m),here=gxs&&w.sec===gxs.id;h+=`<div class="trk trkmain"><span class="ti">★</span><span class="tg">MAIN</span><b>${esc(m.title)}</b>${p?`<span class="tp">${p}</span>`:''}<span class="tl">${esc(w.l||'see Journal (L)')}${w.sec&&!here&&gxs?' · fold there':here&&w.sec?' · <i>here</i>':''}</span></div>`;}
+  else if(c)h+=`<div class="trk trkmain"><span class="ti">★</span><span class="tg">MAIN</span><b>${esc(c.title)}</b><span class="tl">${SCENE(c.type)?`dock at ${esc(stName(c.at))} · ${esc(c.giver.replace(/ \(.*\)/,''))} is waiting`:'incoming...'}${gx.at===c.at&&state==='docked'?' · <i>here</i>':''}</span></div>`;
+  else h+=`<div class="trk trkmain"><span class="ti">★</span><span class="tg">MAIN</span><b>${esc(MAINQ.name)}</b><span class="tl">Act III is on its way. Until then: side quests, your home base, and the Halo.</span></div>`;
+  for(const s of gx.missions.filter(q=>!q.story&&!q.done)){const w=gxMissionWhere(s),p=gxMissionProg(s),here=gxs&&w.sec===gxs.id;
+    h+=`<div class="trk"><span class="ti">${MICON[s.type]||'•'}</span><span class="tg side">SIDE</span><b>${esc(s.title)}</b>${p?`<span class="tp">${p}</span>`:''}<span class="tl">${esc(w.l)}${w.sec&&!here&&gxs?' · fold there':here&&w.sec?' · <i>here</i>':''}</span></div>`;}
+  return h;};
+(function(){const st=document.createElement('style');st.textContent=`.trk .tg{font:800 10px system-ui,sans-serif;letter-spacing:1.5px;padding:1px 5px;border-radius:3px;background:#ffd24a;color:#1a1400}.trk .tg.side{background:#2f6f78;color:#e6fbff}.trkmain b{color:#ffe9a0}
+#guide{position:fixed;left:16px;top:120px;z-index:30;width:min(340px,80vw);background:linear-gradient(180deg,rgba(10,26,30,.97),rgba(8,18,22,.95));border:1px solid #5fe0d0;border-left:4px solid #ffd24a;border-radius:6px;padding:12px 14px;font:14px/1.45 system-ui,sans-serif;color:#e6f0ff;box-shadow:0 8px 30px rgba(0,0,0,.5);animation:gin .35s ease}
+#guide h5{margin:0 0 6px;font:800 12px system-ui,sans-serif;letter-spacing:2px;color:#5fe0d0}#guide h4{margin:0 0 6px;font:700 16px system-ui,sans-serif;color:#ffd24a}#guide p{margin:0 0 10px}#guide .gr{display:flex;gap:8px}
+@keyframes gin{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
+#ovJournal{position:fixed;inset:0;z-index:35;background:rgba(2,8,12,.88);display:flex;align-items:center;justify-content:center;font:14px/1.5 system-ui,sans-serif;color:#e6f0ff}
+#ovJournal[hidden]{display:none}#ovJournal .jb{width:min(860px,94vw);max-height:88vh;overflow:auto;background:url(ui/Background.jpg) center/cover,#0a1a1e;border:1px solid #1f4a50;border-top:3px solid #ffd24a;padding:18px 22px}
+#ovJournal h2{margin:0;font:800 22px system-ui,sans-serif;color:#ffd24a;letter-spacing:1px}#ovJournal h3{margin:16px 0 6px;font:800 13px system-ui,sans-serif;letter-spacing:2px;color:#5fe0d0}
+#ovJournal .ch{display:flex;gap:10px;padding:3px 0;border-bottom:1px solid rgba(95,224,208,.08)}#ovJournal .ch .k{width:22px;text-align:center}#ovJournal .cur{background:rgba(255,210,74,.08);border-left:3px solid #ffd24a;padding:8px 10px;margin:6px 0}
+#ovJournal .bar{height:8px;background:#12282c;border-radius:4px;overflow:hidden;margin:8px 0}#ovJournal .bar i{display:block;height:100%;background:linear-gradient(90deg,#e8b84a,#ffd24a)}
+#ovJournal .gt{padding:6px 0;border-bottom:1px solid rgba(95,224,208,.08)}#ovJournal .gt b{color:#ffe9a0}#ovJournal .dim{color:#6a8a8e}`;document.head.appendChild(st);
+  const g=document.createElement('div');g.id='guide';g.hidden=true;document.body.appendChild(g);const j=document.createElement('div');j.id='ovJournal';j.hidden=true;document.body.appendChild(j);
+  j.addEventListener('click',e=>{if(e.target===j||e.target.closest('[data-j="x"]'))journalClose();});})();
+// tracker visible whenever you fly in the galaxy, not only when a job is active
+const _hud14=hud;hud=function(){_hud14();const d=$('gxTrack');if(M&&M.gx&&gx&&!gx._guest&&state==='play'&&d.hidden){d.innerHTML=gxTrackHtml();d.hidden=false;document.body.classList.add('gxtrk');}};
+// map + space markers for a scene you still have to dock for
+const _gxMapBadge14=gxMapBadge;gxMapBadge=function(s){let h=_gxMapBadge14(s);const c=mainCur();if(c&&!mainActive()&&SCENE(c.type)&&s.id===c.at)h+=`<text x="${s.mx*1000}" y="${s.my*560-30}" font-size="15" font-weight="800" fill="#ffd24a" text-anchor="middle" style="pointer-events:none">★ MAIN</text>`;return h;};
+const _gxMissionTargets14=gxMissionTargets;gxMissionTargets=function(){const o=_gxMissionTargets14();const c=mainCur();if(c&&gxs&&!mainActive()&&SCENE(c.type)&&gxs.id===c.at&&gxs.st)o.unshift({x:gxs.st.x,y:gxs.st.y,m:Object.assign({story:1},c),l:'★ '+c.title});return o;};
+// ---------- Captain's Guide: explains each kind of side quest the first time you meet it ----------
+const GUIDE={
+  main:{t:'Your main quest',d:'The gold ★ MAIN line at the top of the screen is your main quest. It runs the whole game and comes to you on its own: when one chapter ends, the next one starts. If it says "dock at", fly there and dock, and the scene plays.'},
+  board:{t:'Side quests',d:'Every station has a Missions board of side quests. They are optional, but they pay credits, earn faction reputation and find parts for better ships. You carry one side quest at a time, beside your main quest.'},
+  bounty:{t:'Side quest: Bounty',d:'Fly to the named sector and destroy raiders there. Your count shows on the SIDE line at the top. It pays the moment the last one goes down.'},
+  deliver:{t:'Side quest: Delivery',d:'A parcel goes into your cargo hold. Fly it to the named station and dock to get paid. If your ship is destroyed you lose your cargo, so take care in dangerous sectors.'},
+  salvage:{t:'Side quest: Salvage',d:'Search wrecks in the named sector: fly close and hold R. The wrecks you need are marked. Bring what you find back to the station that hired you.'},
+  mining:{t:'Side quest: Mining contract',d:'Mine the requested ore from glowing asteroids (fly close and hold R) anywhere you like, then bring it back to the station that hired you.'},
+  escort:{t:'Side quest: Escort',d:'A convoy arrives at the jump point. Stay close and keep raiders off it until it docks. If the convoy is destroyed, the quest fails.'},
+  ground:{t:'Side quest: Ground mission',d:'Fly to the landing zone on the planet and hold R to land. On foot: WASD to move, mouse to aim and fire, Shift to dash, hold R to pick things up. Get back to the dropship when you are done.'},
+  command:{t:'Side quest: Command',d:'You run the battle from your own frigate as the Commander. Give orders to your fleet instead of flying.'},
+  capital:{t:'Capital ships',d:'Huge warships covered in turrets. The hull cannot be hurt until its turrets are destroyed. Watch out for boarders when it gets desperate.'},
+  distress:{t:'Distress calls',d:'A ship is calling for help! Press N to target it, fight off the raiders, then hold R beside it to bring the crew aboard. They pay you back, and the Viatores remember. Wait too long and it goes silent.'},
+  outbreak:{t:'Fallen outbreaks',d:'A ☣ on the map means grey Fallen ships are swarming a sector. Destroy 5 of them to contain it. Leave it alone and it spreads to another sector after a few jumps.'},
+  raid:{t:'Station raids',d:'A ⚔ on the map means raiders are hitting a station. Its prices stay high until you destroy 6 raiders there. That station\'s faction will thank you.'},
+  parts:{t:'Parts and the Workshop',d:'Wrecks give alloy, circuit boards and power cores. Build modules from them in any station\'s Workshop tab, or strip spare modules back into parts.'},
+  base:{t:'A home of your own',d:'Titan Station at Saturn is yours to claim for ₡8,000 from the Home base tab. Upgrades give free repairs, crew training, a chapel, defenses and a refinery that earns credits as you travel.'},
+  crew:{t:'Hiring crew',d:'Someone at this station is looking for a ship. Open the Crew tab to hire them. Crew level up as you fight, and each one has a special skill.'},
+  rep:{t:'Reputation',d:'Factions remember what you do. Higher standing means better prices at their stations. Check it on the Status tab.'},
+  shadow:{t:'Light and shadow',d:'Fallen modules and dark choices raise your shadow. Too much, and your ship starts whispering back. Light modules, the chapel and good deeds lower it. Check it on the Status tab.'},
+  land:{t:'Landing zones',d:'This planet has a landing zone (look for the marker). Ground quests send you down to the surface: hold R over the zone to land.'}};
+let guideQ=[],guideT=0;const guideSeen=new Set();
+function guideKnown(k){return gx&&(gx._guest?guideSeen.has(k):(gx.tips||{})[k]);}
+function guideShow(k){if(!gx||!GUIDE[k]||guideKnown(k)||guideQ.includes(k))return;if(gx._guest)guideSeen.add(k);else{gx.tips=gx.tips||{};gx.tips[k]=1;gxSave();}guideQ.push(k);guideNext();}
+function guideNext(){const g=$('guide');if(!g.hidden||!guideQ.length)return;const k=guideQ.shift(),G=GUIDE[k];
+  g.innerHTML=`<h5>📘 CAPTAIN'S GUIDE</h5><h4>${esc(G.t)}</h4><p>${esc(G.d)}</p><div class="gr"><button class="gxb pri" data-gd="ok">Got it</button><button class="gxb" data-gd="j">Journal (L)</button></div>`;g.hidden=false;guideT=state==='play'?22:0;sfx(880,.12,'sine',.04);setTimeout(()=>sfx(1175,.18,'sine',.04),110);}
+function guideClose(){$('guide').hidden=true;setTimeout(guideNext,1200);}
+$('guide').addEventListener('click',e=>{const b=e.target.closest('[data-gd]');if(!b)return;e.stopPropagation();guideClose();if(b.dataset.gd==='j')journalOpen();});
+$('guide').addEventListener('mousedown',e=>e.stopPropagation());
+function guideCheck(){if(!gx||!(M&&M.gx||state==='docked'))return;if(!guideKnown('main')&&mainCur())return;const g=$('guide');if(!g.hidden&&guideT>0){guideT-=.5;if(guideT<=0)guideClose();}
+  for(const m of gx.missions)if(!m.story&&GUIDE[m.type])guideShow(m.type);for(const m of gx.missions)if(m.type==='capital'||m.type==='ground')guideShow(m.type);
+  if(gxs&&state==='play'){if(gxs.ds)guideShow('distress');if(gxs.S.land)guideShow('land');if(enemies.some(e=>e.capital&&!e.dead))guideShow('capital');}
+  for(const e of gx.ev||[])guideShow(e.k);if(gx.cargo.alloy||gx.cargo.circuit||gx.cargo.core)guideShow('parts');
+  if(state==='docked'&&!gx._guest){if(gx.story>=3&&!gx.base)guideShow('base');if(typeof CREW!=='undefined'&&Object.entries(CREW).some(([k,c])=>c.at===gx.at&&!(gx.crewm&&gx.crewm.hired.includes(k))))guideShow('crew');}
+  if(gx.story>=2&&state==='docked')guideShow('rep');if(typeof gxShadowVal==='function'&&gxShadowVal()>0)guideShow('shadow');}
+// ---------- Journal (L) ----------
+function journalHtml(){const c=mainCur(),m=mainActive(),done=gx.story,tot=STORY.length;let h=`<div style="display:flex;justify-content:space-between;align-items:center"><h2>Captain's Journal</h2><button class="gxb" data-j="x">Close (L)</button></div>`;
+  h+=`<h3>★ MAIN QUEST · ${esc(MAINQ.name.toUpperCase())}</h3><p>${esc(MAINQ.goal)}</p><div class="bar"><i style="width:${Math.round(done/tot*100)}%"></i></div><p class="dim">${done} of ${tot} chapters complete</p>`;
+  if(c)h+=`<div class="cur"><b style="color:#ffd24a">Now · Chapter ${done+1}: ${esc(c.title)}</b><br><b>${esc(c.giver)}:</b> <i>${esc(c.text)}</i><br><span class="dim">Next step: ${m?esc(gxMissionWhere(m).l||'see above'):SCENE(c.type)?'dock at '+esc(stName(c.at)):'starting...'}</span></div>`;
+  else h+=`<div class="cur"><b style="color:#ffd24a">Act III is on its way.</b> Until then, help the people of Kessa, build up Titan Station, and forge the Halo.</div>`;
+  for(const[an,a,b]of MAINQ.acts){h+=`<p style="margin:10px 0 2px"><b>${esc(an)}</b></p>`;for(let i=a;i<b;i++){const s=STORY[i];if(!s)continue;
+    h+=i<done?`<div class="ch"><span class="k" style="color:#9ade4a">✓</span><span><b>${esc(s.title)}</b> · <span class="dim">${esc(MAINQ.sum[s.id]||'')}</span></span></div>`:i===done?`<div class="ch"><span class="k" style="color:#ffd24a">▶</span><b>${esc(s.title)}</b></div>`:`<div class="ch dim"><span class="k">·</span>???</div>`;}}
+  const side=gx.missions.filter(q=>!q.story&&!q.done);
+  h+=`<h3>SIDE QUEST (1 at a time)</h3>`+(side.length?side.map(s=>`<div class="cur" style="border-left-color:#5fe0d0"><b>${esc(s.title)}</b> · ${esc(s.giver)}<br>${esc(s.text)}<br><span class="dim">Next step: ${esc(gxMissionWhere(s).l||'')}${gxMissionProg(s)?' · '+gxMissionProg(s):''}${GUIDE[s.type]?'<br>'+esc(GUIDE[s.type].d):''}</span></div>`).join(''):'<p class="dim">No side quest right now. Pick one up from any station\'s Missions board.</p>');
+  h+=`<h3>CAPTAIN'S GUIDE</h3>`+Object.entries(GUIDE).map(([k,G])=>guideKnown(k)?`<div class="gt"><b>${esc(G.t)}</b><br>${esc(G.d)}</div>`:`<div class="gt dim">??? · not discovered yet</div>`).join('');return h;}
+function journalOpen(){if(!gx)return;const j=$('ovJournal');j.innerHTML=`<div class="jb">${journalHtml()}</div>`;j.hidden=false;}
+function journalClose(){$('ovJournal').hidden=true;}
+addEventListener('keydown',e=>{if(e.repeat||!gx||!(state==='play'&&M&&M.gx||state==='docked'))return;if(e.code==='KeyL'){e.preventDefault();$('ovJournal').hidden?journalOpen():journalClose();}else if(e.code==='Escape'&&!$('ovJournal').hidden){e.stopImmediatePropagation();journalClose();}},true);
 
 /* ---------- loop ---------- */
 setup(sel);renderHangar();netInit();$('btnMulti').onclick=netOpen;menuOpen('main');
