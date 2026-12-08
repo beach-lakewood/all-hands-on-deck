@@ -4919,7 +4919,7 @@ const _gxGenOffers14=gxGenOffers;gxGenOffers=function(id){return _gxGenOffers14(
 function mainTake(o){gx.offers[gx.at]=gx.offers[gx.at]||{t:(gx.visits[gx.at]||0)+1,list:[]};gx.offers[gx.at].list.unshift(o);
   const b=document.createElement('button');b.dataset.g='take';b.dataset.k=o.id;b.hidden=true;$('ovGx').appendChild(b);b.click();b.remove();}
 let mainBusy=0;
-function mainAuto(){if(!gx||gx._guest||mainBusy>0||document.querySelector('#gxModal')||!$('introCv')?.hidden&&$('introCv'))return;if(!(state==='docked'||state==='play')||!(M&&M.gx||state==='docked'))return;
+function mainAuto(){if(!gx||gx._guest||mainBusy>0||document.querySelector('#gxModal')||($('qDone')&&!$('qDone').hidden)||!$('introCv')?.hidden&&$('introCv'))return;if(!(state==='docked'||state==='play')||!(M&&M.gx||state==='docked'))return;
   const c=mainCur();if(!c||mainActive())return;const n=gx.story+1;
   if(SCENE(c.type)){if(state==='docked'&&gx.at===c.at){mainBusy=1;setTimeout(()=>mainBusy=0,1500);mainTake(Object.assign({story:1},c));}return;}
   const m=Object.assign({story:1},c,{have:0});gx.missions.push(m);gxSave();mainBusy=1;setTimeout(()=>mainBusy=0,1200);
@@ -5008,6 +5008,107 @@ function journalHtml(){const c=mainCur(),m=mainActive(),done=gx.story,tot=STORY.
 function journalOpen(){if(!gx)return;const j=$('ovJournal');j.innerHTML=`<div class="jb">${journalHtml()}</div>`;j.hidden=false;}
 function journalClose(){$('ovJournal').hidden=true;}
 addEventListener('keydown',e=>{if(e.repeat||!gx||!(state==='play'&&M&&M.gx||state==='docked'))return;if(e.code==='KeyL'){e.preventDefault();$('ovJournal').hidden?journalOpen():journalClose();}else if(e.code==='Escape'&&!$('ovJournal').hidden){e.stopImmediatePropagation();journalClose();}},true);
+
+/* ===================== UPDATE 7: GUNNER ORDERS — tell the AI pilot where to fly ===================== */
+// mining facilities: ore buyers out in the asteroid fields
+const MINEFAC={ceres:{n:'Ceres Ore Works',fx:.74,fy:.26},jupiter:{n:'Io Smelter Platform',fx:.24,fy:.74},ice:{n:'Hollis Ice Works',fx:.70,fy:.70},hartyard:{n:'Meridian Ore Dock',fx:.26,fy:.26},kessa:{n:'Kessa Grain & Ore Co-op',fx:.22,fy:.78}};
+const ORES=['iron','ice','plat'];
+const _gxPost15=gxPost;gxPost=function(S){_gxPost15(S);if(!gxs)return;const F=MINEFAC[S.id];gxs.fac=null;if(!F)return;
+  const f={x:S.w[0]*F.fx,y:S.w[1]*F.fy,n:F.n,r:240,rot:0};gxs.fac=f;
+  for(const o of rocks){const d=Math.hypot(o.x-f.x,o.y-f.y);if(d<o.r+230){const a=Math.atan2(o.y-f.y,o.x-f.x)||1;o.x=f.x+Math.cos(a)*(o.r+240);o.y=f.y+Math.sin(a)*(o.r+240);}}};
+function facSell(){if(!gx||gx._guest)return 0;let tot=0,n=0;for(const k of ORES){const q=gx.cargo[k]||0;if(!q)continue;
+    if(gx.missions.some(m=>m.type==='mining'&&m.item===k&&!m.done))continue;tot+=Math.round(GOODS[k].p*1.2)*q;n+=q;delete gx.cargo[k];}
+  if(tot){gx.cr+=tot;gxSave();toast(`${gxs.fac.n}: bought ${n} t of ore for ₡${tot}`);sfx(1200,.15,'triangle',.05,400);}else toast(`${gxs.fac.n}: "Nothing to sell? Go mine some rocks, Captain."`);return tot;}
+const _gxTargets15=gxTargets;gxTargets=function(){const t=_gxTargets15();if(gxs&&gxs.fac)t.splice(1,0,{x:gxs.fac.x,y:gxs.fac.y,l:gxs.fac.n});return t;};
+// ---------- orders ----------
+const QN=['north-west','north-east','south-west','south-east'];
+function orderList(){if(!gxs)return[];const near=gxs.jp.slice().sort((a,b)=>dist(ship,a)-dist(ship,b))[0];
+  return[{k:'station',key:'1',l:'Go to space station',d:gxs.st?`${gxs.S.st.n} · dock`:'no station in this sector',ok:!!gxs.st},
+    {k:'jump',key:'2',l:'Go to jump point',d:near?'then pick a sector on the map':'no jump point here',ok:!!near},
+    {k:'patrol',key:'3',l:'Patrol quadrant',d:gxs.order&&gxs.order.k==='patrol'?`now: ${QN[gxs.order.q]} · press again for the next`:'fly a loop and fight anything there',ok:true},
+    {k:'mine',key:'4',l:'Head to mining facility',d:gxs.fac?`${gxs.fac.n} · sells your ore`:'no mining facility in this sector',ok:!!gxs.fac},
+    ...(gxs.gate&&gx.flags.gate?[{k:'gate',key:'5',l:`Go to ${gxs.S.gateN||'the Jacob Gate'}`,d:`cross to ${SOLI(gxs.S.gateTo).n.split(' · ')[0]}`,ok:true}]:[]),
+    {k:'hold',key:'0',l:'Hold position',d:'stop and fight from here',ok:true}];}
+function orderGive(k){if(!gxs||!orderCan())return;const L=orderList().find(o=>o.k===k);if(!L||!L.ok){toast(L?L.d:'Can\'t do that here',true);return;}const s=ship,W=gxs.S.w;let o={k};
+  if(k==='jump'){const j=gxs.jp.slice().sort((a,b)=>dist(s,a)-dist(s,b))[0];o.p=j;}
+  if(k==='station')o.p=gxs.st;if(k==='gate')o.p=gxs.gate;if(k==='mine')o.p=gxs.fac;if(k==='hold')o.p={x:s.x,y:s.y};
+  if(k==='patrol'){const cur=gxs.order&&gxs.order.k==='patrol'?(gxs.order.q+1)%4:(s.x>W[0]/2?1:0)+(s.y>W[1]/2?2:0);o.q=cur;const x0=(cur%2)*W[0]/2,y0=(cur>1?1:0)*W[1]/2,w=W[0]/2,h=W[1]/2;
+    o.wp=[[.2,.2],[.8,.2],[.8,.8],[.2,.8]].map(([a,b])=>({x:x0+w*a,y:y0+h*b}));o.i=o.wp.reduce((bi,p,i)=>dist(s,p)<dist(s,o.wp[bi])?i:bi,0);}
+  gxs.order=o;SND.ui();const say={station:`Pilot: "Taking us in to ${gxs.S.st&&gxs.S.st.n}."`,jump:'Pilot: "Heading for the jump point. Pick our next sector when we get there."',patrol:`Pilot: "Patrolling the ${QN[o.q]} quadrant. Keep those guns hot."`,
+    mine:`Pilot: "Setting course for ${gxs.fac&&gxs.fac.n}."`,gate:'Pilot: "Lining up on the gate."',hold:'Pilot: "Holding here. Your guns, Gunner."'}[k];toast(say);orderRender(true);}
+function orderCan(){return M&&M.gx&&gx&&gxs&&state==='play'&&seat!=='captain'&&!NETC()&&!(NET.on&&Object.entries(NET.seatOf).some(([p,st])=>st==='captain'&&p!==NET.me));}
+function orderDest(o){if(o.k==='patrol')return o.wp[o.i];return o.p;}
+const _pilot15=pilot;pilot=function(dt){const o=M&&M.gx&&gxs&&gxs.order;if(!o)return _pilot15(dt);const s=ship;let tg=null,bd=o.k==='patrol'?900:650;
+  for(const e of enemies)if(e.on&&!e.dead&&!(e.cloakT>0)){const d=dist(e,s);if(d<bd){bd=d;tg=e;}}
+  const p=orderDest(o);let gxp,gyp,stop=false;
+  if(tg){const a=Math.atan2(s.y-tg.y,s.x-tg.x)+.9;gxp=tg.x+Math.cos(a)*320;gyp=tg.y+Math.sin(a)*320;}
+  else if(p){gxp=p.x;gyp=p.y;stop=o.k==='hold'||(o.k!=='patrol'&&dist(s,p)<(o.k==='jump'||o.k==='gate'?Math.min(120,(p.r||200)*.5):140));}else{s.thr=false;return;}
+  const want=Math.atan2(gyp-s.y,gxp-s.x),df=angDiff(s.a,want),sp=Math.hypot(s.vx,s.vy),d=Math.hypot(gxp-s.x,gyp-s.y);
+  const U=!stop&&Math.abs(df)<.7&&(d>260||sp<120),D=stop&&sp>30;physics(dt,U,D,!stop&&df<-.08,!stop&&df>.08,!!tg&&d>500,LO.S);};
+// orders hold the R/J keys for you when you arrive
+const _gxKey15=gxKey;gxKey=function(k){if(gxs&&gxs.order&&gxs.order.key===k&&state==='play')return true;return _gxKey15(k);};
+function orderTick(dt){if(!(M&&M.gx&&gxs)||state!=='play')return;const o=gxs.order;if(!o)return;if(!orderCan()){gxs.order=null;orderRender(true);return;}const s=ship,sp=Math.hypot(s.vx,s.vy),busy=enemies.some(e=>e.on&&!e.dead&&!(e.cloakT>0)&&dist(e,s)<650);
+  o.key=null;if(busy)return;
+  if(o.k==='patrol'&&dist(s,o.wp[o.i])<220){o.i=(o.i+1)%4;}
+  if(o.k==='station'&&gxs.st&&dist(s,gxs.st)<gxs.st.r&&sp<140)o.key='R';
+  if(o.k==='jump'&&dist(s,o.p)<o.p.r)o.key='J';
+  if(o.k==='gate'&&gxs.gate&&dist(s,gxs.gate)<gxs.gate.r)o.key='J';
+  if(o.k==='mine'&&gxs.fac&&dist(s,gxs.fac)<gxs.fac.r&&sp<160){facSell();gxs.order={k:'hold',p:{x:s.x,y:s.y}};toast('Pilot: "Holding at the facility. What next?"');orderRender(true);}}
+// the pilot can sell ore at a facility by hand too
+let facT=0;function facManual(dt){if(!(M&&M.gx&&gxs&&gxs.fac)||state!=='play'||gx._guest)return;if(dist(ship,gxs.fac)<gxs.fac.r&&keys.KeyR&&!(gxs.order)){facT+=dt;if(facT>=1){facT=-99;facSell();}}else if(!keys.KeyR)facT=0;}
+const _gxOpenMap15=gxOpenMap;gxOpenMap=function(m){if(gxs&&gxs.order&&m==='jump')gxs.order=null;return _gxOpenMap15(m);};
+const _update15=update;update=function(dt){_update15(dt);orderTick(dt);facManual(dt);orderRender(false);};
+// ---------- the orders panel ----------
+(function(){const st=document.createElement('style');st.textContent=`#gxOrders{position:fixed;right:14px;top:112px;z-index:6;width:290px;background:linear-gradient(180deg,rgba(8,22,26,.94),rgba(8,18,22,.9));border:1px solid #1f4a50;border-right:3px solid #5fe0d0;padding:8px 10px;font:13px system-ui,sans-serif;color:#e6f0ff}
+#gxOrders[hidden]{display:none}#gxOrders h5{margin:0 0 6px;font:800 11px system-ui,sans-serif;letter-spacing:2px;color:#5fe0d0}#gxOrders .os{color:#ffd24a;font-weight:700;margin:0 0 6px}
+#gxOrders button{all:unset;display:flex;gap:8px;align-items:center;width:100%;box-sizing:border-box;padding:5px 6px;cursor:pointer;border-radius:3px}#gxOrders button:hover{background:rgba(95,224,208,.12)}#gxOrders button.on{background:rgba(255,210,74,.14);box-shadow:inset 2px 0 0 #ffd24a}
+#gxOrders button[disabled]{opacity:.38;cursor:default}#gxOrders .k{display:inline-block;min-width:18px;text-align:center;font:800 12px system-ui,sans-serif;background:#13525a;color:#fff;border-radius:3px;padding:1px 4px}#gxOrders .t b{display:block;font-weight:700}#gxOrders .t small{color:#9fc8c8}`;document.head.appendChild(st);
+  const d=document.createElement('div');d.id='gxOrders';d.hidden=true;document.body.appendChild(d);
+  d.addEventListener('mousedown',e=>e.stopPropagation());d.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-o]');if(b&&!b.disabled){orderGive(b.dataset.o);b.blur();}});})();
+let ordT=0,ordSig='';
+function orderRender(force){const d=$('gxOrders');const on=orderCan();if(!on){if(!d.hidden)d.hidden=true;return;}if(d.hidden){d.hidden=false;force=true;guideShow&&guideShow('orders');}
+  ordT-=.016;if(!force&&ordT>0)return;ordT=.3;const o=gxs.order,L=orderList();
+  const status=!o?'Autopilot: following your N target':o.k==='station'?`Flying to ${gxs.S.st.n}${o.key?' · docking...':''}`:o.k==='jump'?`Flying to the jump point${o.key?' · spooling the Fold...':''}`:o.k==='patrol'?`Patrolling the ${QN[o.q]} quadrant`:o.k==='mine'?`Flying to ${gxs.fac.n}`:o.k==='gate'?`Flying to the gate${o.key?' · crossing...':''}`:'Holding position';
+  const sig=status+'|'+L.map(x=>x.k+x.ok+x.d).join();if(!force&&sig===ordSig)return;ordSig=sig;
+  d.innerHTML=`<h5>ORDERS FOR YOUR PILOT</h5><div class="os">${esc(status)}</div>`+L.map(x=>`<button data-o="${x.k}" ${x.ok?'':'disabled'} class="${o&&o.k===x.k?'on':''}"><span class="k">${x.key}</span><span class="t"><b>${esc(x.l)}</b><small>${esc(x.d)}</small></span></button>`).join('');}
+addEventListener('keydown',e=>{if(e.repeat||!orderCan())return;const m={Digit1:'station',Digit2:'jump',Digit3:'patrol',Digit4:'mine',Digit5:'gate',Digit0:'hold',Numpad1:'station',Numpad2:'jump',Numpad3:'patrol',Numpad4:'mine',Numpad5:'gate',Numpad0:'hold'}[e.code];
+  if(m){e.preventDefault();e.stopImmediatePropagation();orderGive(m);}},true);
+// drawing the mining facility + the order's destination
+const _gxDraw15=gxDraw;gxDraw=function(t){_gxDraw15(t);if(!gxs)return;const f=gxs.fac;
+  if(f){f.rot+=.004;ctx.save();ctx.translate(f.x,f.y);ctx.strokeStyle='rgba(255,154,74,.25)';ctx.setLineDash([10,10]);ctx.beginPath();ctx.arc(0,0,f.r,0,TAU);ctx.stroke();ctx.setLineDash([]);
+    ctx.rotate(f.rot);for(let i=0;i<3;i++){ctx.save();ctx.rotate(i*TAU/3);ctx.fillStyle='#5a5048';ctx.fillRect(30,-9,90,18);ctx.fillStyle='#e8b84a';for(let k=0;k<4;k++)ctx.fillRect(40+k*20,-9,8,4);ctx.fillStyle='#7a6a58';ctx.beginPath();ctx.moveTo(120,-16);ctx.lineTo(150,0);ctx.lineTo(120,16);ctx.closePath();ctx.fill();ctx.restore();}
+    ctx.fillStyle='#6a625a';ctx.beginPath();for(let i=0;i<6;i++){const a=i*TAU/6;ctx.lineTo(Math.cos(a)*46,Math.sin(a)*46);}ctx.closePath();ctx.fill();ctx.strokeStyle='#ff9a4a';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#2a2420';ctx.beginPath();ctx.arc(0,0,22,0,TAU);ctx.fill();const p=.5+.5*Math.sin(t*4);ctx.fillStyle=`rgba(255,154,74,${.5+p*.5})`;ctx.beginPath();ctx.arc(0,0,9,0,TAU);ctx.fill();ctx.restore();
+    ctx.fillStyle='#ffb070';ctx.font='700 13px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(f.n,f.x,f.y-f.r-14);ctx.fillStyle='#c8a890';ctx.font='12px system-ui,sans-serif';ctx.fillText(dist(ship,f)<f.r?'hold R to sell your ore':'Ore buyer · pays 20% over station price',f.x,f.y-f.r+2);}
+  const o=gxs.order;if(o){const p=orderDest(o);if(p){ctx.strokeStyle='rgba(255,210,74,.5)';ctx.setLineDash([6,10]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ship.x,ship.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#ffd24a';ctx.beginPath();ctx.arc(p.x,p.y,26+4*Math.sin(t*5),0,TAU);ctx.stroke();}
+    if(o.k==='patrol'){ctx.strokeStyle='rgba(255,210,74,.18)';ctx.beginPath();o.wp.forEach((w,i)=>i?ctx.lineTo(w.x,w.y):ctx.moveTo(w.x,w.y));ctx.closePath();ctx.stroke();}}};
+GUIDE.orders={t:'Gunner orders',d:'While you man the guns, the AI pilot flies. Give orders with keys 1-5 or the Orders panel on the right: dock at the station, head to a jump point, patrol a quadrant, or sell ore at a mining facility. Press 3 again to patrol the next quadrant, 0 to hold position.'};
+GUIDE.facility={t:'Mining facilities',d:'Some sectors have a mining facility out in the asteroid field. Fly into its ring and hold R to sell your ore for 20% more than a station pays. Ore for an active mining contract is kept.'};
+const _guideCheck15=guideCheck;guideCheck=function(){_guideCheck15();if(gxs&&gxs.fac&&state==='play'&&guideKnown('main'))guideShow('facility');};
+
+/* ===================== UPDATE 8: QUEST COMPLETE popup — watch your money grow ===================== */
+(function(){const st=document.createElement('style');st.textContent=`#qDone{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:45;min-width:min(420px,90vw);text-align:center;background:radial-gradient(ellipse at top,rgba(255,210,74,.18),transparent 60%),linear-gradient(180deg,rgba(10,26,30,.97),rgba(6,16,20,.96));border:1px solid #ffd24a;box-shadow:0 0 60px rgba(255,210,74,.25),0 12px 40px rgba(0,0,0,.6);padding:18px 26px 16px;font:14px system-ui,sans-serif;color:#e6f0ff;cursor:pointer;animation:qin .45s cubic-bezier(.2,1.4,.4,1)}
+#qDone[hidden]{display:none}#qDone .qt{font:800 13px system-ui,sans-serif;letter-spacing:4px;color:#ffd24a}#qDone .qt.side{color:#5fe0d0}#qDone h3{margin:6px 0 2px;font:800 22px system-ui,sans-serif;color:#fff}#qDone .qg{color:#9fc8c8;font-style:italic;margin-bottom:12px}
+#qDone .qr{font:700 18px system-ui,sans-serif;color:#9ade4a}#qDone .qc{font:800 40px system-ui,sans-serif;color:#ffd24a;letter-spacing:1px;margin:4px 0;text-shadow:0 0 18px rgba(255,210,74,.5)}#qDone .qc.pop{animation:qpop .35s}#qDone .qn{color:#9fc8c8;font-size:13px;margin-top:6px}
+#qDone .coin{position:absolute;font-size:18px;pointer-events:none;animation:qcoin 1s ease-out forwards}
+@keyframes qin{from{transform:translate(-50%,-50%) scale(.6);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}@keyframes qpop{50%{transform:scale(1.18)}}
+@keyframes qcoin{from{opacity:1;transform:translate(0,0)}to{opacity:0;transform:translate(var(--dx),-70px)}}`;document.head.appendChild(st);
+  const d=document.createElement('div');d.id='qDone';d.hidden=true;document.body.appendChild(d);d.addEventListener('mousedown',e=>e.stopPropagation());d.addEventListener('click',e=>{e.stopPropagation();qClose();});})();
+let qQ=[],qT=0,qRaf=0;
+const THANKS={'Cmdr. Okafor':'"Good work, Captain. Okafor out."','Father Mbeki':'"Well done, good and faithful servant."','Ithiel':'"The light holds, Captain."','Kessa Free Dock':'"Kessa won\'t forget this."','Holdout elder':'"The bells will ring for you tonight."'};
+function qShow(m,from,to){qQ.push({m,from,to});if($('qDone').hidden)qNext();}
+function qNext(){const it=qQ.shift();if(!it)return;const{m,from,to}=it,d=$('qDone'),main=!!m.story,amt=to-from,n=main?STORY.findIndex(s=>s.id===m.id)+1:0;
+  const giver=(m.giver||'').replace(/ \(.*\)/,''),thx=THANKS[giver]||THANKS[m.giver]||'"Pleasure doing business, Captain."';
+  d.innerHTML=`<div class="qt ${main?'':'side'}">${main?'★ MAIN QUEST COMPLETE':'SIDE QUEST COMPLETE'}</div><h3>${esc(m.title)}</h3><div class="qg">${esc(giver)}: ${esc(thx)}</div>
+    ${amt>0?`<div class="qr">+₡${amt.toLocaleString()}</div><div class="qc">₡${from.toLocaleString()}</div>`:''}<div class="qn">${main?(STORY[n]?`Chapter ${n+1} is on its way...`:'The road goes on.'):'Your side quest slot is open again.'} · click to continue</div>`;
+  d.hidden=false;d.style.animation='none';d.offsetWidth;d.style.animation='';sfx(523,.18,'triangle',.07);setTimeout(()=>sfx(659,.18,'triangle',.07),130);setTimeout(()=>sfx(784,.35,'triangle',.07),260);
+  qT=performance.now();cancelAnimationFrame(qRaf);if(amt>0){const el=d.querySelector('.qc'),dur=Math.min(2200,900+amt/6),t0=performance.now()+450;let last=from,tick=0;
+    const step=now=>{const f=Math.max(0,Math.min(1,(now-t0)/dur)),e=1-Math.pow(1-f,3),v=Math.round(from+amt*e);el.textContent='₡'+v.toLocaleString();
+      if(v!==last&&now-tick>55){tick=now;sfx(1400+Math.random()*500,.04,'square',.018);if(Math.random()<.5){const c=document.createElement('span');c.className='coin';c.textContent='🪙';c.style.left=(40+Math.random()*60)+'%';c.style.top='62%';c.style.setProperty('--dx',(Math.random()*80-40)+'px');d.appendChild(c);setTimeout(()=>c.remove(),1000);}}
+      last=v;if(f<1)qRaf=requestAnimationFrame(step);else{el.classList.add('pop');sfx(1047,.4,'sine',.06);}};qRaf=requestAnimationFrame(step);}
+  clearTimeout(qNext.tm);qNext.tm=setTimeout(qClose,amt>0?5200:3800);}
+function qClose(){const d=$('qDone');if(d.hidden)return;cancelAnimationFrame(qRaf);d.hidden=true;clearTimeout(qNext.tm);setTimeout(qNext,350);}
+const _gxComplete16=gxComplete;gxComplete=function(m){const from=gx?gx.cr:0;_gxComplete16(m);if(gx&&!gx._guest)qShow(m,from,gx.cr);};
 
 /* ---------- loop ---------- */
 setup(sel);renderHangar();netInit();$('btnMulti').onclick=netOpen;menuOpen('main');
