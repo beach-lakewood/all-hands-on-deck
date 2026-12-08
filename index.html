@@ -557,6 +557,14 @@ function sfx(f,d,type='sine',v=.07,slide=0){if(!AC)return;try{const t=AC.current
 
 /* ---------- input ---------- */
 const keys={},mouse={x:0,y:0,down:false,wx:0,wy:0};
+/* key remapping core (runs before every other key listener) */
+let BIND={};try{BIND=JSON.parse(localStorage.getItem('viatores.keys')||'{}')||{};}catch(_){BIND={};}
+const SYNTH=new WeakSet();
+function remapCode(p){for(const L in BIND)if(BIND[L]===p&&L!==p)return L;if(BIND[p]&&BIND[p]!==p)return null;return p;}
+for(const ty of['keydown','keyup'])addEventListener(ty,e=>{if(SYNTH.has(e)||e.target&&e.target.matches&&e.target.matches('input,textarea,select'))return;if(window.REBINDING)return;
+  const L=remapCode(e.code);if(L===e.code)return;e.stopImmediatePropagation();e.preventDefault();if(L===null)return;
+  const ev=new KeyboardEvent(ty,{code:L,key:L,repeat:e.repeat,bubbles:true,cancelable:true,shiftKey:e.shiftKey});SYNTH.add(ev);(e.target||window).dispatchEvent(ev);},true);
+
 addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.code==='Escape'){if(state==='play')pause();else if(state==='paused')resume();}
   if(e.code==='Tab'){e.preventDefault();if(state==='play'&&(M.type==='campaign'||M.type==='crew')&&!e.repeat)swapSeat();}
@@ -3194,7 +3202,7 @@ function menuScene(t){cam.x+=.35;cam.y+=.08;const cx=W*.34,cy=H*.55;
   const st0=state;state='title';try{drawShip(t);}catch(e){}state=st0;Object.assign(s,keep);ctx.restore();
   ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);for(const p of parts){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.col;ctx.fillRect(p.x-p.size/2,p.y-p.size/2,p.size,p.size);}ctx.restore();ctx.globalAlpha=1;}
 /* ===================== STAGE 2: THE GALAXY (Sol system) ===================== */
-const GXKEY='ahod.galaxy.v1';
+let GXKEY=(()=>{const n=+localStorage.getItem('viatores.slot')||1;return n===1?'ahod.galaxy.v1':'ahod.galaxy.v1.s'+n;})();
 // ---------- ships ----------
 const GXSHIPS={
  lantern:{n:'Lantern',cls:'Wayfarer skiff',d:'The oldest ship in the yard. Slow, stubborn and beloved. "Your word is a lamp to my feet" is painted over the hatch.',cost:0,seats:2,slots:{W:1,D:1,E:1,U:0},cargo:14,spd:.9,turn:.9,hull:0,shield:0,size:1,col:'#cfe9ff',
@@ -3296,7 +3304,7 @@ const fitted=()=>[...gx.fit.W,...gx.fit.D,...gx.fit.E,...gx.fit.U,...(SH().freeC
 const hasMod=k=>fitted().includes(k);
 const cargoCap=()=>SH().cargo+12*fitted().filter(k=>k==='cargo').length;
 const cargoUsed=()=>Object.values(gx.cargo).reduce((a,b)=>a+b,0);
-const missileCap=()=>2+4*fitted().filter(k=>k==='mrack').length+(SH().seats>=4?4:0);
+let missileCap=()=>2+4*fitted().filter(k=>k==='mrack').length+(SH().seats>=4?4:0);
 function addCargo(k,n){const room=cargoCap()-cargoUsed(),q=Math.max(0,Math.min(n,room));if(q>0)gx.cargo[k]=(gx.cargo[k]||0)+q;return q;}
 // ---------- loadout for galaxy flights ----------
 const _loadout0=loadout;loadout=function(){if(!(M&&M.gx&&gx))return _loadout0();
@@ -3463,7 +3471,7 @@ function gxMini(k){if(!gxs)return;const sc=hasMod('scan');
 const _hud1=hud;hud=function(){_hud1();if(M&&M.gx&&gx){$('mname').textContent=`${SH().n} · ${M.name}`;$('timer').textContent=gx.missions.length?`${gx.missions.length} active mission${gx.missions.length>1?'s':''} · M for map`:'M for map';$('scrap').textContent=`₡ ${gx.cr.toLocaleString()}`;$('starsHud').textContent=`Cargo ${cargoUsed()}/${cargoCap()}`;}};
 const _update1=update;update=function(dt){_update1(dt);if(M&&M.gx&&state==='play')gxUpdate(dt);};
 const _die1=die;die=function(why){if(!(M&&M.gx))return _die1(why);if(state!=='play')return;state='dead';ship.hull=0;boom(ship.x,ship.y,90,'#ff9a4a');sfx(90,1.2,'sawtooth',.12,-60);
-  setTimeout(()=>{const lost=cargoUsed();gx.cargo={};gx.hull=null;gx.missiles=Math.min(gx.missiles,missileCap());gx.at=gx.lastDock;gxSave();
+  setTimeout(()=>{const lost=gx.diff==='story'?0:cargoUsed();if(gx.diff!=='story')gx.cargo={};gx.hull=null;gx.missiles=Math.min(gx.missiles,missileCap());gx.at=gx.lastDock;gxSave();
     gxModal('Ship lost',`Okafor: "Nobody gets left behind. Pull them out and try again."<br><br>A Viatores tug hauled your crew and hull back to <b>${esc(SOLI(gx.lastDock).st.n)}</b>. ${lost?`Your cargo (${lost}) is gone.`:''} Credits and modules are safe.`,'Back to the station',()=>gxDock(gx.lastDock,true));},1400);};
 const _finish1=finish;finish=function(){if(M&&M.gx){if(gxs&&gxs.dest){const d=gxs.dest;gxEnter(d,gxs.destHow||'jump');}return;}_finish1();};
 const _toHangar1=toHangar;toHangar=function(){if(M&&M.gx){['ovPause','ovResult','ovDead'].forEach(o=>show(o,false));if(gxs){gx.missiles=ship.missiles;gx.hull=ship.hull;}gx.at=gx.lastDock;gxSave();menuSrc='sp';menuOpen('sp');return;}
@@ -4143,7 +4151,7 @@ const _netApply7=netApply;netApply=function(S){_netApply7(S);if(S&&S.wg){wingCT=
 function wingList(){if(NETH())return Object.values(NET.wings||{});const dt=Math.min(.3,(performance.now()-wingCT)/1000);return Object.values(wingC).map(w=>Object.assign({},w,{x:w.x+w.vx*dt,y:w.y+w.vy*dt}));}
 function wingCam(){if(!(NET.on&&isWing(seat)))return null;return wingList().find(w=>w.pid===NET.me)||null;}
 // draw wingmen
-const _gxDraw7=gxDraw;gxDraw=function(t){_gxDraw7(t);if(!NET.on)return;for(const w of wingList()){if(w.dead)continue;ctx.save();ctx.translate(w.x,w.y);ctx.rotate(w.a);ctx.scale(1.05,1.05);drawHull(ctx,w.sk||'courier',t,{thr:w.thr,bst:w.bst});ctx.restore();
+const _gxDraw7=gxDraw;gxDraw=function(t){_gxDraw7(t);if(!NET.on)return;for(const w of wingList()){if(w.dead)continue;ctx.save();ctx.translate(w.x,w.y);ctx.rotate(w.a);ctx.scale(1.05,1.05);drawHull(ctx,w.sk||'courier',t,{thr:w.thr,bst:w.bst,paint:w.pt});ctx.restore();
   ctx.fillStyle=w.pid===NET.me?'#9ade4a':'#9fe8ff';ctx.font='600 13px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(w.name+(w.pid===NET.me?' (you)':''),w.x,w.y-34);ctx.fillStyle='#300';ctx.fillRect(w.x-24,w.y-28,48,4);ctx.fillStyle='#9ade4a';ctx.fillRect(w.x-24,w.y-28,48*Math.max(0,w.hull)/w.hullMax,4);}};
 // wingman's own HUD line
 const _hud7=hud;hud=function(){_hud7();if(NETC()&&isWing(seat)&&M&&M.gx){const w=wingCam();$('mname').textContent=`Your ship: St. Brendan escort · ${w&&!w.dead?Math.max(0,w.hull)+' hull':'respawning...'}`;}};
@@ -5237,6 +5245,263 @@ $('guide').addEventListener('click',e=>{const b=e.target.closest('[data-gd="off"
 const _menuPanel18=menuPanel;menuPanel=function(p){const r=_menuPanel18(p);if(p==='set'){const row=$('menuBox').querySelector('.mrow');if(row){const l=document.createElement('label');l.className='mset';
     l.innerHTML=`Captain's Guide tips <select data-v="guide" style="font:inherit;background:#0c1a20;color:#fff;border:1px solid #2f6f78;padding:4px 8px"><option value="on" ${GUIDEOFF?'':'selected'}>On</option><option value="off" ${GUIDEOFF?'selected':''}>Off</option></select>`;row.parentNode.insertBefore(l,row);}}return r;};
 document.addEventListener('change',e=>{const s=e.target.closest('[data-v="guide"]');if(!s)return;GUIDEOFF=s.value==='off';localStorage.setItem('viatores.guideOff',GUIDEOFF?'1':'0');SND.ui();toast(`Captain's Guide tips ${GUIDEOFF?'off':'on'}`);});
+
+/* ===================== UPDATE 11: save slots, difficulty, rank & perks, paint shop, side-quest chains,
+   wanted posters, new enemy types, space hazards, key remapping + touch controls ===================== */
+// ---------- SAVE SLOTS ----------
+const slotKey=n=>n===1?'ahod.galaxy.v1':'ahod.galaxy.v1.s'+n;
+function slotRead(n){try{const s=JSON.parse(localStorage.getItem(slotKey(n))||'null');return s&&s.v===1?s:null;}catch(_){return null;}}
+function slotUse(n){localStorage.setItem('viatores.slot',String(n));GXKEY=slotKey(n);gx=null;}
+const GDIFF={story:{n:'Story',d:'Enemies hit softer and fall faster. You keep your cargo if your ship is lost.',hp:.7,dmg:.5,rw:1},normal:{n:'Normal',d:'The game as designed.',hp:1,dmg:1,rw:1},veteran:{n:'Veteran',d:'Tougher enemies that hit harder. Quests pay 25% more.',hp:1.3,dmg:1.4,rw:1.25}};
+const diffOf=()=>GDIFF[gx&&gx.diff||'normal']||GDIFF.normal;
+let slotNew=1,slotDel=0;
+const _menuPanel19=menuPanel;menuPanel=function(p){if(p!=='sp'&&p!=='slotnew')return _menuPanel19(p);const box=$('menuBox');
+  if(p==='slotnew'){box.innerHTML=`<div class="mlogo" style="font-size:clamp(22px,3.6vw,30px)">New captain · slot ${slotNew}</div>
+    <label class="mset" style="display:flex;flex-direction:column;align-items:stretch;gap:6px">Captain's name <input id="capName" maxlength="18" placeholder="Captain" style="font:600 16px system-ui,sans-serif;background:#0c1a20;color:#fff;border:1px solid #2f6f78;padding:8px 10px"></label>
+    <div class="mset" style="display:block">Difficulty${Object.entries(GDIFF).map(([k,D])=>`<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer"><input type="radio" name="capDiff" value="${k}" ${k==='normal'?'checked':''}><span><b>${D.n}</b><br><small style="color:#b8cce0">${D.d}</small></span></label>`).join('')}</div>
+    <button class="mbtn" data-m="slotgo" style="--c:#5cf0a0"><b>Begin</b><small>Start at Tranquility Anchor with ₡1,500</small></button><div class="mrow"><button class="mmini" data-m="sp">◂ Back</button></div>`;setTimeout(()=>$('capName')&&$('capName').focus(),50);return;}
+  let h=`<div class="mlogo" style="font-size:clamp(24px,4vw,34px)">Single Player</div><div class="mtag">Choose a captain. Each slot is its own game.</div>`;
+  for(let n=1;n<=3;n++){const s=slotRead(n);if(s){const ch=Math.min(s.story||0,STORY.length);
+      h+=`<div style="display:flex;gap:6px;align-items:stretch"><button class="mbtn" data-m="slotplay" data-n="${n}" style="--c:#4fd8ff;flex:1"><b>${esc(s.captain||'Captain')} · ${esc(s.shipName||(GXSHIPS[s.ship]||GXSHIPS.lantern).n)}</b><small>Slot ${n} · ${RANKS[rankIdx(s.xp||0)][1]} · Chapter ${ch+1>STORY.length?STORY.length:ch+1} · ₡${(s.cr||0).toLocaleString()} · ${(GDIFF[s.diff||'normal']||GDIFF.normal).n}</small></button><button class="mmini" data-m="slotdel" data-n="${n}" title="Delete this captain" style="min-width:44px">${slotDel===n?'Sure?':'🗑'}</button></div>`;}
+    else h+=`<button class="mbtn" data-m="slotnew" data-n="${n}" style="--c:#5cf0a0"><b>Empty slot ${n}</b><small>Start a new captain</small></button>`;}
+  h+=`<button class="mbtn" data-m="arch" style="--c:#9aa6c0"><b>Mission archive</b><small>The classic hangar: training run, campaign, upgrades</small></button><div class="mrow"><button class="mmini" data-m="main">◂ Back</button></div>`;box.innerHTML=h;};
+$('ovMenu').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const k=b.dataset.m,n=+b.dataset.n;
+  if(k==='slotplay'){e.stopImmediatePropagation();SND.start();slotUse(n);gxLoad();baseApply();menuSrc='gx';$('ovMenu').hidden=true;gxDock(gx.lastDock||'anchor',true);}
+  else if(k==='slotnew'){e.stopImmediatePropagation();SND.ui();slotNew=n;menuPanel('slotnew');}
+  else if(k==='slotdel'){e.stopImmediatePropagation();SND.ui();if(slotDel===n){localStorage.removeItem(slotKey(n));slotDel=0;if(GXKEY===slotKey(n))gx=null;}else slotDel=n;menuPanel('sp');}
+  else if(k==='slotgo'){e.stopImmediatePropagation();SND.start();const nm=($('capName').value||'').trim().slice(0,18)||'Captain',d=(document.querySelector('input[name="capDiff"]:checked')||{}).value||'normal';
+    slotUse(slotNew);gxNew();gx.captain=nm;gx.diff=d;gxSave();menuSrc='gx';$('ovMenu').hidden=true;gxDock('anchor',true);}},true);
+// difficulty effects
+const _mkEnemy19=mkEnemy;mkEnemy=function(spec,wait){const e=_mkEnemy19(spec,wait);if(M&&M.gx&&gx){const D=diffOf();e.hp=e.max=Math.round(e.hp*D.hp);e.shield=e.shieldMax=Math.round((e.shield||0)*D.hp);e.dmg*=D.dmg;}return e;};
+// ---------- RANK & PERKS ----------
+const RANKS=[[0,'Cadet'],[250,'Ensign'],[700,'Lieutenant'],[1400,'Lt. Commander'],[2400,'Commander'],[3800,'Captain'],[5600,'Commodore'],[8000,'Rear Admiral'],[11000,'Admiral']];
+const rankIdx=xp=>{let i=0;for(let k=0;k<RANKS.length;k++)if(xp>=RANKS[k][0])i=k;return i;};
+const PERKS={clamps:{n:'Quick Clamps',d:'Dock, salvage and mine 40% faster.'},repairs:{n:'Field Repairs',d:'Your hull slowly repairs itself when no enemy is near.'},haggler:{n:'Haggler',d:'Modules cost 8% less and cargo sells for 8% more.'},
+  rack:{n:'Extra Rack',d:'Carry 1 more missile.'},scav:{n:'Scavenger',d:'Every wreck gives ₡60–150 of extra salvage.'},hunter:{n:'Bounty Hunter',d:'Quests and wanted bounties pay 15% more.'},
+  plating:{n:'Thick Plating',d:'+15% hull.'},gunnery:{n:'Sharpshooter',d:'Your guns hit 10% harder.'},shields:{n:'Shield Tuning',d:'Shields recharge faster.'},learner:{n:'Quick Learner',d:'Earn 20% more XP.'}};
+const perk=k=>!!(gx&&!gx._guest&&gx.perks&&gx.perks.includes(k));
+function gxXP(n,why){if(!gx||gx._guest||!n)return;gx.perks=gx.perks||[];n=Math.round(n*(perk('learner')?1.2:1));const before=rankIdx(gx.xp||0);gx.xp=(gx.xp||0)+n;const after=rankIdx(gx.xp);
+  if(after>before){gx.perkPend=(gx.perkPend||0)+(after-before);sfx(523,.2,'triangle',.07);setTimeout(()=>sfx(784,.3,'triangle',.07),150);setTimeout(()=>sfx(1047,.45,'triangle',.07),300);
+    toast(`🎖 Promoted to ${RANKS[after][1]}! ${state==='docked'?'Choose a perk.':'Choose a perk when you dock.'}`);if(after>=5)gxAch('captainrank');}gxSave();}
+function perkPick(){if(!gx||gx._guest||!(gx.perkPend>0)||state!=='docked'||document.querySelector('#gxModal')||!$('perkBox').hidden)return;const opts=Object.keys(PERKS).filter(k=>!gx.perks.includes(k)).sort(()=>Math.random()-.5).slice(0,3);
+  if(!opts.length){gx.perkPend=0;return;}const d=$('perkBox');d.innerHTML=`<div class="pk"><div class="qt">🎖 ${esc(RANKS[rankIdx(gx.xp)][1].toUpperCase())}</div><h3>Choose a perk</h3><div class="pkr">${opts.map(k=>`<button data-pk="${k}"><b>${esc(PERKS[k].n)}</b><span>${esc(PERKS[k].d)}</span></button>`).join('')}</div></div>`;d.hidden=false;}
+setInterval(()=>{try{perkPick();}catch(e){console.error(e);}},800);
+// perk effects
+const _missileCap19=missileCap;missileCap=()=>_missileCap19()+(perk('rack')?1:0);
+const _gxCost19=gxCost;gxCost=k=>Math.round(_gxCost19(k)*(perk('haggler')?.92:1));
+$('ovGx').addEventListener('click',e=>{const b=e.target.closest('[data-g="sell"],[data-g="sellall"]');if(!b||!perk('haggler'))return;const buy=SOLI(gx.at).st.buy||{};let tot=0;for(const[q,n]of Object.entries(gx.cargo)){if(b.dataset.g==='sell'&&q!==b.dataset.k)continue;if(GOODS[q].mission)continue;tot+=Math.round(GOODS[q].p*(buy[q]||1))*n;}
+  if(tot)setTimeout(()=>{gx.cr+=Math.round(tot*.08);toast(`Haggler: +₡${Math.round(tot*.08)}`);gxSave();},0);},true);
+const _hitEnemy19=hitEnemy;hitEnemy=function(e,n){return _hitEnemy19(e,M&&M.gx&&perk('gunnery')?n*1.1:n);};
+const _gxLoot19=gxLoot;gxLoot=function(w){const was=w.looted;_gxLoot19(w);if(!was&&w.looted&&perk('scav')){const c=60+(Math.random()*90|0);gx.cr+=c;setTimeout(()=>toast(`Scavenger: +₡${c} in salvage`),900);}};
+const _gxPost19=gxPost;gxPost=function(S){_gxPost19(S);if(!gxs||!gx||gx._guest)return;if(perk('plating')){const full=ship.hull>=ship.hullMax;ship.hullMax=Math.round(ship.hullMax*1.15);if(full||gx.hull==null)ship.hull=ship.hullMax;}};
+const _gxComplete19=gxComplete;gxComplete=function(m){if(gx&&!gx._guest&&!m._rw){m._rw=1;m.reward=Math.round(m.reward*diffOf().rw*(perk('hunter')?1.15:1));}_gxComplete19(m);gxXP(m.story?120:60,'quest');};
+const _gxAch19=gxAch;gxAch=function(k){if(k==='rescue')gxXP(40);if(k==='contain')gxXP(60);return _gxAch19(k);};
+// ---------- PAINT SHOP ----------
+const HULLC=['#e6ecf6','#d8c8a8','#b8c4d0','#8a9aa8','#c84a3a','#2f5f8a','#3a6a4a','#2a2a30','#e8b84a','#7a4a8a'];
+const STRIPEC=['#e8b84a','#3fc8f0','#c84a3a','#9ade4a','#f2f2f2','#ff8a3a','#b07cff','#1a1a1a'];
+const DECALS=[['','None'],['star','Star'],['lamp','Lamp'],['cross','Cross'],['chevron','Chevron'],['wings','Wings'],['anchor','Anchor']];
+function drawDecal(c,k,dc,col){const A=(GXSHIPS[k]||GXSHIPS.lantern).art;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[x,y]of A){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  const cx=(x0+x1)/2-(x1-x0)*.12,s=(y1-y0)*.16;c.save();c.translate(cx,0);c.rotate(Math.PI/2);c.fillStyle=col;c.strokeStyle=col;c.lineWidth=s*.22;c.globalAlpha=.9;c.beginPath();
+  if(dc==='star'){for(let i=0;i<10;i++){const r=i%2?s*.45:s,a=i*Math.PI/5-Math.PI/2;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fill();}
+  else if(dc==='lamp'){c.ellipse(0,s*.2,s*.55,s*.35,0,0,TAU);c.fill();c.beginPath();c.moveTo(0,-s);c.quadraticCurveTo(s*.45,-s*.3,0,0);c.quadraticCurveTo(-s*.45,-s*.3,0,-s);c.fill();}
+  else if(dc==='cross'){c.fillRect(-s*.15,-s,s*.3,s*2);c.fillRect(-s*.6,-s*.45,s*1.2,s*.3);}
+  else if(dc==='chevron'){c.moveTo(-s,-s*.3);c.lineTo(0,s*.4);c.lineTo(s,-s*.3);c.stroke();c.beginPath();c.moveTo(-s,-s*.9);c.lineTo(0,-s*.2);c.lineTo(s,-s*.9);c.stroke();}
+  else if(dc==='wings'){for(const sg of[-1,1]){c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(sg*s*.8,-s*.9,sg*s*1.3,-s*.2);c.quadraticCurveTo(sg*s*.7,-s*.1,0,s*.2);c.fill();}}
+  else if(dc==='anchor'){c.arc(0,-s*.75,s*.22,0,TAU);c.stroke();c.beginPath();c.moveTo(0,-s*.5);c.lineTo(0,s*.8);c.moveTo(-s*.45,-s*.2);c.lineTo(s*.45,-s*.2);c.stroke();c.beginPath();c.arc(0,s*.3,s*.6,.15*Math.PI,.85*Math.PI);c.stroke();}
+  c.restore();}
+const _drawHull19=drawHull;drawHull=function(c,k,t,o){const P=(o&&o.paint)||(gx&&!gx._guest&&gx.paint&&k===gx.ship?gx.paint:null);if(!P)return _drawHull19(c,k,t,o);const D=HULLD[k]||HULLD.lantern,sv={hi:D.hi,st:D.stripe};
+  if(P.hi)D.hi=P.hi;if(P.st)D.stripe=P.st;try{_drawHull19(c,k,t,o);}finally{D.hi=sv.hi;D.stripe=sv.st;}if(P.dc)drawDecal(c,k,P.dc,P.st||sv.st);};
+function gxPaintHtml(){const P=gx.paint||{},sw=(arr,cur,key)=>arr.map(c=>`<button data-g="paint" data-pk="${key}" data-v="${c}" title="${c}" style="width:34px;height:34px;border-radius:50%;background:${c};border:3px solid ${cur===c?'#fff':'#1f4a50'};cursor:pointer"></button>`).join('');
+  return`<p class="gxsub">Make the ${esc(SH().n)} yours. Paint is free. In co-op, your wingman sees your colors too.</p>
+  <div class="gxh" style="font-size:14px;margin:10px 0 6px">Ship name</div><div class="gxrow" style="gap:8px"><input id="shipNm" maxlength="20" value="${esc(gx.shipName||'')}" placeholder="${esc(SH().n)}" style="flex:1;font:600 15px system-ui,sans-serif;background:#0c1a20;color:#fff;border:1px solid #2f6f78;padding:7px 9px"><button class="gxb pri" data-g="shipname">Rename</button></div>
+  <div class="gxh" style="font-size:14px;margin:14px 0 6px">Hull color</div><div class="gxrow" style="gap:6px;flex-wrap:wrap">${sw(HULLC,P.hi,'hi')}</div>
+  <div class="gxh" style="font-size:14px;margin:14px 0 6px">Stripe color</div><div class="gxrow" style="gap:6px;flex-wrap:wrap">${sw(STRIPEC,P.st,'st')}</div>
+  <div class="gxh" style="font-size:14px;margin:14px 0 6px">Decal</div><div class="gxrow" style="gap:6px;flex-wrap:wrap">${DECALS.map(([k,n])=>`<button class="gxb ${(P.dc||'')===k?'pri':''}" data-g="paint" data-pk="dc" data-v="${k}">${n}</button>`).join('')}</div>
+  <div class="gxrow" style="margin-top:14px"><button class="gxb warn" data-g="paintreset">Factory paint</button></div>`;}
+// ---------- SIDE-QUEST CHAINS ----------
+Object.assign(GOODS,{kofilog:{n:'Kofi\'s flight log',p:0,mission:1},records:{n:'Burned Concord records',p:0,mission:1},hymnal:{n:'Water-stained hymnal',p:0,mission:1}});
+const CHAINS={
+  son:{n:'The Missing Son',need:()=>gx.story>=1,end:'Ama Osei holds her son for a long time without saying anything. Then she presses a jar of honey into your hands. <i>"My grandmother kept bees on Earth. This is the last of hers. Don\'t argue."</i>',rep:['viatores',15],steps:[
+    {at:'mars',type:'salvage',sector:'ceres',item:'kofilog',n:1,reward:900,giver:'Ama Osei',title:'Kofi\'s Last Run',text:'My son Kofi flew salvage out of Phobos. Two weeks ago his ship stopped answering. Please, Captain. Search the wrecks in the Ceres Belt for his flight log.'},
+    {at:'mars',type:'bounty',sector:'jupiter',n:4,reward:1400,giver:'Ama Osei',title:'The Ones Who Took Him',text:'The log says Red Drift boarders took the crew alive and headed for Jupiter. Thin their numbers. Maybe someone will talk.'},
+    {at:'mars',type:'visit',to:'maw',reward:800,giver:'Ama Osei',title:'A Name on a Manifest',text:'A raider you spared said the prisoners were sold to "the chapel ships." Father Mbeki at the Gate Chapel would know what that means.'},
+    {at:'maw',type:'escort',sector:'ceres',reward:4000,giver:'Father Mbeki',title:'Bring Him Home',text:'The "chapel ships" are ours, Captain: we buy prisoners free. Kofi is on the next convoy to Ceres. Make sure it gets there.'}]},
+  ledger:{n:'The Concord Ledger',need:()=>gx.story>=2,end:'Inspector Varo reads the last page twice. <i>"Every payment ends at Meridian. Director Hart. I can\'t touch her yet, but I will. Thank you, Captain. Concord owes you."</i>',rep:['concord',20],steps:[
+    {at:'ceres',type:'deliver',to:'mars',reward:700,giver:'Inspector Lin Varo',title:'Sealed Evidence',text:'Concord business, Captain, and quiet business. Carry this sealed case to Phobos Yards. Don\'t open it, and don\'t let anyone scan it.'},
+    {at:'mars',type:'salvage',sector:'saturn',item:'records',n:2,reward:1500,giver:'Inspector Lin Varo',title:'The Burned Records',text:'Someone torched a Concord records barge near Titan. Some of the data cores must have survived. Find two.'},
+    {at:'ceres',type:'bounty',sector:'ceres',n:5,reward:1600,giver:'Inspector Lin Varo',title:'Hired Guns',text:'Since you found those records, raiders have been circling my office. Somebody paid them. Clear them out.'},
+    {at:'ceres',type:'visit',to:'anchor',reward:2500,giver:'Inspector Lin Varo',title:'Follow the Money',text:'The records point to an account at Tranquility Anchor. Dock there and let me read the bank logs over your shoulder.'}]},
+  choir:{n:'The Lamp-Keeper\'s Choir',need:()=>gx.flags.gate&&gx.story>=5,end:'That night the choir at Kade\'s Rest sings from the old hymnal you found. The colonists from the streets sing with them. Somebody cries. Somebody laughs. It sounds like home.',rep:['viatores',20],steps:[
+    {at:'hgate',type:'mining',item:'ice',n:6,reward:900,giver:'Sister Ruth',title:'Water for the Choir',text:'Our little choir at Kade\'s Rest is thirsty, Captain. Mine six tonnes of water ice and bring it here.'},
+    {at:'hgate',type:'salvage',sector:'drift',item:'hymnal',n:1,reward:1400,giver:'Sister Ruth',title:'The Lost Hymnal',text:'Our old hymnal went down with a supply ship in the Drift. It is only paper. It is also everything. Please find it.'},
+    {at:'hgate',type:'ground',sector:'colony',biome:'colony',obj:'defend',n:3,reward:3500,giver:'Sister Ruth',title:'Sing in the Streets',text:'We want to sing on the colony streets, where people can hear. Raiders don\'t like that. Land with us and keep the beacon safe while we sing.'}]}};
+function chainOffer(id,i){const C=CHAINS[id],s=C.steps[i];return Object.assign({},s,{id:`ch_${id}_${i}`,chain:id,step:i,title:`${C.n} · ${i+1}/${C.steps.length}: ${s.title}`});}
+const _gxGenOffers19=gxGenOffers;gxGenOffers=function(id){const out=_gxGenOffers19(id);if(!gx||gx._guest)return out;gx.chains=gx.chains||{};
+  for(const cid in CHAINS){const C=CHAINS[cid],i=gx.chains[cid]||0;if(i>=C.steps.length||!C.need())continue;if(gx.missions.some(m=>m.chain===cid))continue;if(C.steps[i].at===id)out.unshift(chainOffer(cid,i));}return out;};
+const _gxComplete19b=gxComplete;gxComplete=function(m){_gxComplete19b(m);if(!m.chain||!gx||gx._guest)return;gx.chains=gx.chains||{};const C=CHAINS[m.chain],nx=m.step+1;gx.chains[m.chain]=nx;gx.offers={};gxSave();
+  if(nx>=C.steps.length){gxRep(C.rep[0],C.rep[1]);gxXP(150);gxAch('chain');setTimeout(()=>gxModal(`${C.n} · complete`,C.end,'Amen'),5600);}
+  else setTimeout(()=>toast(`📜 ${C.n}: part ${nx+1} waits at ${SOLI(C.steps[nx].at).st.n}`),5600);};
+MTYPE.chain='STORY CHAIN';
+// ---------- WANTED POSTERS ----------
+const WANTED=[
+  {id:'vane',n:'"Gentleman" Silas Vane',ship:'Velvet Knife',tac:'duelist',hp:420,sh:160,dmg:10,bounty:3000,need:1,secs:['ceres','mars','jupiter'],in:'Silas Vane: "Charmed, Captain. Do hold still."',out:'Silas Vane: "Rude. Terribly rude. I yield!"',crime:'Robbed nine passenger liners. Always says please.'},
+  {id:'kestrel',n:'Kestrel Moon',ship:'Longsight',tac:'sniper',hp:300,sh:120,dmg:15,bounty:3200,need:2,secs:['ceres','maw','mars','saturn'],in:'Kestrel Moon: "I see you. You don\'t see me."',out:'Kestrel Moon: "Lucky shot. Lucky, lucky shot."',crime:'Picks off freighters from extreme range.'},
+  {id:'grist',n:'Old Mother Grist',ship:'The Mill',tac:'tank',hp:950,sh:220,dmg:13,bounty:3600,need:3,secs:['saturn','jupiter'],in:'Mother Grist: "Come here, dearie. Mother wants a word."',out:'Mother Grist: "Fine. FINE. Take me in."',crime:'Runs a scrap empire in the Titan Graveyard. Built like her ship.'},
+  {id:'kell',n:'Bram "the Ram" Kell',ship:'Iron Hog',tac:'rammer',hp:620,sh:100,dmg:12,bounty:3400,need:5,secs:['drift','ice','hgate','kade'],in:'Bram Kell: "BRACE FOR IMPACT! Ha!"',out:'Bram Kell: "Ow."',crime:'Rams ships until they surrender. Has never once used his brakes.'},
+  {id:'hornet',n:'Nell Hornet',ship:'Hive Mother',tac:'swarm',hp:380,sh:140,dmg:9,bounty:3600,need:5,secs:['drift','kade','colony'],in:'Nell Hornet: "Go get \'em, my darlings!"',out:'Nell Hornet: "My babies! Leave my babies alone!"',crime:'Never flies alone. Never.'},
+  {id:'ash',n:'Corwin Ash',ship:'Cinderjaw',tac:'duelist',hp:560,sh:240,dmg:13,bounty:4500,need:12,secs:['kessa','hartyard','choir'],in:'Corwin Ash: "Hart pays double for your hull."',out:'Corwin Ash: "Tell Hart... tell her I want a refund."',crime:'Hart\'s favorite hired gun. Burned three Kessa grain barges.'}];
+const wantedOpen=()=>WANTED.filter(w=>gx.story>=w.need);
+const _gxPost19b=gxPost;gxPost=function(S){_gxPost19b(S);if(!gxs||!gx||gx._guest||NETC())return;gx.wanted=gx.wanted||{};const cand=wantedOpen().filter(w=>!gx.wanted[w.id]&&w.secs.includes(S.id));
+  if(cand.length&&Math.random()<.18){gxs.wT=22+Math.random()*30;gxs.wId=cand[Math.random()*cand.length|0].id;}};
+function wantedSpawn(W){const e=mkEnemy({hp:W.hp,shield:W.sh,dmg:W.dmg,rate:1,big:W.tac==='tank'?1.9:1.5,ang:Math.random()*TAU});e.big=W.tac==='tank'?1.9:1.5;e.wanted=W.id;e.wtac=W.tac;e.wt=0;enemies.push(e);
+  if(W.tac==='swarm')for(let i=0;i<3;i++){const x=mkEnemy({hp:35,dmg:5,rate:1.4,c:{x:e.x,y:e.y}});x.hornet=1;enemies.push(x);}
+  toast(`⚠ WANTED: ${W.n} is here! Bounty ₡${Math.round(W.bounty*(perk('hunter')?1.15:1)).toLocaleString()}`,true);setTimeout(()=>toast(W.in),900);sfx(200,.5,'sawtooth',.06,-80);}
+// ---------- NEW ENEMY TYPES ----------
+const VTN={bomber:'BOMBER',sniper:'SNIPER',mines:'MINE-LAYER',stalker:'STALKER'};
+function vtAssign(e){if(e.vtDone)return;e.vtDone=1;if(e.capital||e.wanted||e.hartR||e.mags||e.hornet||e.boss||e.turretOf)return;const r=Math.random(),D=gxs.S.danger||0;
+  if(e.fallen){if(r<.3){e.vt='stalker';}return;}
+  if(gx.story<1)return;if(r<.12+D*.02){e.vt='bomber';e.hp=e.max=Math.round(e.hp*1.6);e.dmg*=1.8;e.big=(e.big||1)*1.25;}else if(r<.24+D*.03){e.vt='sniper';e.dmg*=1.5;}else if(r<.32+D*.04&&gx.story>=2){e.vt='mines';e.mcd=3;}}
+function enemyTick(dt){if(!(M&&M.gx&&gxs&&gx)||gx._guest||NETC()||state!=='play')return;const s=ship,T=performance.now()/1000;gxs.mines=gxs.mines||[];
+  if(gxs.wT>0){gxs.wT-=dt;if(gxs.wT<=0){const W=WANTED.find(w=>w.id===gxs.wId);if(W&&!gx.wanted[W.id])wantedSpawn(W);}}
+  for(const e of enemies){if(!e.on||e.dead){if(e.dead&&e.wanted&&!e.wpaid&&!e.fled){e.wpaid=1;const W=WANTED.find(w=>w.id===e.wanted);gx.wanted=gx.wanted||{};gx.wanted[W.id]=1;const b=Math.round(W.bounty*diffOf().rw*(perk('hunter')?1.15:1));gx.cr+=b;gxXP(200);gxRep('concord',8);
+        toast(W.out);setTimeout(()=>toast(`🏆 ${W.n} captured! Bounty +₡${b.toLocaleString()}`),800);gxAch('wanted');if(WANTED.every(w=>gx.wanted[w.id]))gxAch('wantedall');gxSave();}
+      if(e.dead&&!e.xpG&&!e.fled){e.xpG=1;gxXP(e.capital?150:e.fallen?20:e.vt?15:10);}continue;}
+    vtAssign(e);const d=dist(e,s),ax=(s.x-e.x)/(d||1),ay=(s.y-e.y)/(d||1);
+    if(e.vt==='sniper'&&d<650){e.x-=ax*230*dt;e.y-=ay*230*dt;}
+    if(e.vt==='mines'){e.mcd-=dt;if(e.mcd<=0&&d<1400){e.mcd=5.5;gxs.mines.push({x:e.x,y:e.y,arm:1.4,t:45});}}
+    if(e.vt==='stalker'){if(!e.rev&&d>280){e.cloakT=Math.max(e.cloakT||0,.35);}else if(!e.rev){e.rev=1;e.cloakT=0;e.dmg*=1.4;toast('A Fallen stalker uncloaks right beside you!',true);sfx(120,.5,'sawtooth',.07,300);}}
+    if(e.wtac==='duelist'){e.wt+=dt;const side=Math.sin(e.wt*1.3)>0?1:-1;e.x+=-ay*side*170*dt;e.y+=ax*side*170*dt;}
+    if(e.wtac==='sniper'&&d<700){e.x-=ax*250*dt;e.y-=ay*250*dt;}
+    if(e.wtac==='rammer'){e.wt+=dt;if(e.wt>5){e.dash=.8;e.wt=0;toast('Bram Kell: "RAAAM!"');}if(e.dash>0){e.dash-=dt;e.x+=ax*720*dt;e.y+=ay*720*dt;if(d<60&&!e.hitR){e.hitR=1;bolts.push({x:s.x,y:s.y,vx:0,vy:0,life:.05,dmg:16*diffOf().dmg});boom(s.x,s.y,30,'#ffb070');}}else e.hitR=0;}}
+  for(const m of gxs.mines){m.arm-=dt;m.t-=dt;if(m.arm<=0&&dist(m,s)<75){m.t=0;bolts.push({x:s.x,y:s.y,vx:0,vy:0,life:.05,dmg:18*diffOf().dmg});boom(m.x,m.y,50,'#ff5a3a');sfx(90,.5,'sawtooth',.08,-40);}
+    for(const b of pbolts)if(b.life>0&&Math.hypot(b.x-m.x,b.y-m.y)<22){m.t=0;b.life=0;boom(m.x,m.y,35,'#ffb070');}}gxs.mines=gxs.mines.filter(m=>m.t>0);}
+// ---------- SPACE HAZARDS ----------
+const HAZ={saturn:'ion',pale:'ion',maw:'blackhole',jupiter:'flare',kade:'flare',drift:'nebula',choir:'nebula',ice:'nebula'};
+const HAZN={ion:['⚡','Ion storms','Drifting storms that drain your shields while you are inside them.'],blackhole:['🌀','Black hole','Pulls ships toward it. Fly too close and the hull tears.'],flare:['☀','Solar flares','Every minute or so the star flares. Shelter near the station or tuck in beside a big asteroid.'],nebula:['🌫','Nebula','Thick clouds hide enemies until they are close. Inside a cloud, enemies far away lose track of you.']};
+const _gxPost19c=gxPost;gxPost=function(S){_gxPost19c(S);if(!gxs)return;const k=HAZ[S.id];gxs.hz=null;if(!k)return;let h=0;for(const c of S.id)h=h*31+c.charCodeAt(0)>>>0;const R=rng(h),W2=S.w,hz={k};
+  const ok=(x,y,m)=>gxs.jp.every(j=>Math.hypot(j.x-x,j.y-y)>m)&&(!gxs.st||Math.hypot(gxs.st.x-x,gxs.st.y-y)>m+300)&&(!gxs.gate||Math.hypot(gxs.gate.x-x,gxs.gate.y-y)>m);
+  const pick=m=>{for(let i=0;i<40;i++){const x=W2[0]*(.15+R()*.7),y=W2[1]*(.15+R()*.7);if(ok(x,y,m))return{x,y};}return{x:W2[0]/2,y:W2[1]/2};};
+  if(k==='ion')hz.z=[0,1].map(()=>{const p=pick(600);return{...p,r:420+R()*160,vx:(R()-.5)*60,vy:(R()-.5)*60};});
+  if(k==='blackhole')hz.bh=pick(1100);if(k==='flare'){hz.t=55+R()*30;hz.warn=0;hz.fl=0;hz.sun={x:-3000,y:W2[1]/2};}
+  if(k==='nebula')hz.c=Array.from({length:6},()=>{const p=pick(300);return{...p,r:420+R()*360};});gxs.hz=hz;};
+const inCloud=p=>gxs&&gxs.hz&&gxs.hz.k==='nebula'&&gxs.hz.c.some(c=>Math.hypot(c.x-p.x,c.y-p.y)<c.r);
+function hazTick(dt){if(!(M&&M.gx&&gxs&&gxs.hz)||state!=='play')return;const hz=gxs.hz,s=ship,W2=gxs.S.w,host=!(gx&&gx._guest)&&!NETC();
+  if(hz.k==='ion')for(const z of hz.z){z.x+=z.vx*dt;z.y+=z.vy*dt;if(z.x<z.r||z.x>W2[0]-z.r)z.vx*=-1;if(z.y<z.r||z.y>W2[1]-z.r)z.vy*=-1;if(host&&Math.hypot(s.x-z.x,s.y-z.y)<z.r){if(s.shield>0)s.shield=Math.max(0,s.shield-35*dt);if(!gxs.ionW){gxs.ionW=1;toast('Ion storm! Your shields are draining. Get out of the cloud.',true);}}}
+  if(hz.k==='blackhole'&&host){const b=hz.bh,d=Math.max(60,dist(s,b)),f=Math.min(340,3.6e7/(d*d));const a=Math.atan2(b.y-s.y,b.x-s.x);s.vx+=Math.cos(a)*f*dt;s.vy+=Math.sin(a)*f*dt;
+    for(const e of enemies)if(e.on&&!e.dead&&!e.capital){const de=Math.max(60,dist(e,b));if(de<700){const ae=Math.atan2(b.y-e.y,b.x-e.x),fe=Math.min(200,9e6/(de*de))*dt;e.x+=Math.cos(ae)*fe;e.y+=Math.sin(ae)*fe;if(de<120)hitEnemy(e,40*dt);}}
+    if(d<1400&&!gxs.bhW){gxs.bhW=1;toast('Black hole! Gravity is pulling you in. Keep your engines burning.',true);}
+    if(d<140){gxs.bhT=(gxs.bhT||0)-dt;if(gxs.bhT<=0){gxs.bhT=.4;bolts.push({x:s.x,y:s.y,vx:0,vy:0,life:.05,dmg:9});}}}
+  if(hz.k==='flare'&&host){hz.t-=dt;if(hz.t<6&&!hz.warn){hz.warn=1;toast('☀ Solar flare in 5 seconds! Get near the station or tuck in beside a big asteroid.',true);sfx(300,1,'sine',.05,500);}
+    if(hz.t<=0){hz.t=55+Math.random()*30;hz.warn=0;hz.fl=1.3;const safe=(gxs.st&&dist(s,gxs.st)<900)||rocks.some(o=>o.x>-9000&&o.r>60&&Math.hypot(o.x-s.x,o.y-s.y)<o.r+80);
+      if(safe)toast('The flare washes past. Your shelter held.');else{s.shield=0;bolts.push({x:s.x,y:s.y,vx:0,vy:0,life:.05,dmg:14*diffOf().dmg});toast('The flare hits! Shields burned out.',true);}}}
+  if(hz.fl>0)hz.fl-=dt;
+  if(hz.k==='nebula'&&host&&inCloud(s))for(const e of enemies)if(e.on&&!e.dead&&dist(e,s)>450)e.cd=Math.max(e.cd,.4);}
+// hide enemies deep in nebula clouds (drawing only)
+function hideCloud(f){if(!(M&&M.gx&&gxs&&gxs.hz&&gxs.hz.k==='nebula'))return f();const hid=[];for(const e of enemies)if(e.on&&!e.dead&&inCloud(e)&&dist(e,ship)>320){e.on=false;hid.push(e);}try{return f();}finally{for(const e of hid)e.on=true;}}
+const _drawEnemy19=drawEnemy;drawEnemy=function(){hideCloud(()=>_drawEnemy19());if(!(M&&M.gx))return;ctx.textAlign='center';
+  for(const e of enemies){if(!e.on||e.dead||(e.cloakT>0)||(gxs&&gxs.hz&&gxs.hz.k==='nebula'&&inCloud(e)&&dist(e,ship)>320))continue;
+    if(e.vt){ctx.fillStyle=e.vt==='stalker'?'#c9a0ff':'#ff9a7a';ctx.font=`700 ${Math.round(11*UIZ)}px system-ui,sans-serif`;ctx.fillText(VTN[e.vt],e.x,e.y+44*(e.big||1));}
+    if(e.wanted){const W=WANTED.find(w=>w.id===e.wanted);ctx.fillStyle='#ff5a4a';ctx.font=`800 ${Math.round(13*UIZ)}px system-ui,sans-serif`;ctx.fillText(`WANTED · ${W.n}`,e.x,e.y-50*(e.big||1));
+      ctx.fillStyle='#300';ctx.fillRect(e.x-40,e.y-44*(e.big||1),80,5);ctx.fillStyle='#ff5a4a';ctx.fillRect(e.x-40,e.y-44*(e.big||1),80*Math.max(0,e.hp/e.max),5);}}};
+const _drawPointers19=drawPointers;drawPointers=function(z){hideCloud(()=>_drawPointers19(z));};
+const _gxDraw19=gxDraw;gxDraw=function(t){_gxDraw19(t);if(!gxs)return;const hz=gxs.hz;
+  for(const m of gxs.mines||[]){const on=m.arm<=0&&Math.sin(t*10)>0;ctx.fillStyle=on?'#ff4a3a':'#7a2a20';ctx.beginPath();ctx.arc(m.x,m.y,9,0,TAU);ctx.fill();ctx.strokeStyle='#ff8a6a';ctx.lineWidth=2;for(let i=0;i<6;i++){const a=i*TAU/6;ctx.beginPath();ctx.moveTo(m.x+Math.cos(a)*9,m.y+Math.sin(a)*9);ctx.lineTo(m.x+Math.cos(a)*15,m.y+Math.sin(a)*15);ctx.stroke();}}
+  if(!hz)return;
+  if(hz.k==='ion')for(const z of hz.z){const g=ctx.createRadialGradient(z.x,z.y,20,z.x,z.y,z.r);g.addColorStop(0,'rgba(90,170,255,.22)');g.addColorStop(1,'rgba(90,170,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,TAU);ctx.fill();
+    if(Math.random()<.25){ctx.strokeStyle='rgba(190,230,255,.85)';ctx.lineWidth=2;ctx.beginPath();let x=z.x+(Math.random()-.5)*z.r,y=z.y+(Math.random()-.5)*z.r;ctx.moveTo(x,y);for(let i=0;i<5;i++){x+=(Math.random()-.5)*90;y+=(Math.random()-.5)*90;ctx.lineTo(x,y);}ctx.stroke();}}
+  if(hz.k==='blackhole'){const b=hz.bh;for(let i=0;i<3;i++){ctx.strokeStyle=`rgba(255,${150+i*30},80,${.35-i*.08})`;ctx.lineWidth=14-i*4;ctx.beginPath();ctx.ellipse(b.x,b.y,170+i*40,60+i*16,t*.3+i,0,TAU);ctx.stroke();}
+    const g=ctx.createRadialGradient(b.x,b.y,10,b.x,b.y,150);g.addColorStop(0,'#000');g.addColorStop(.7,'rgba(0,0,0,.95)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x,b.y,150,0,TAU);ctx.fill();
+    ctx.fillStyle='#ffb070';ctx.font=`700 ${Math.round(13*UIZ)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.fillText('BLACK HOLE',b.x,b.y-200);}
+  if(hz.k==='nebula')for(const c of hz.c){const g=ctx.createRadialGradient(c.x,c.y,c.r*.2,c.x,c.y,c.r);g.addColorStop(0,'rgba(170,120,220,.34)');g.addColorStop(1,'rgba(170,120,220,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,TAU);ctx.fill();}};
+const _hud19=hud;hud=function(){_hud19();const hz=gxs&&gxs.hz;let f=$('flareFx');if(!f){f=document.createElement('div');f.id='flareFx';f.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(circle at 0 50%,rgba(255,240,200,.95),rgba(255,160,60,.5) 60%,rgba(255,120,40,.2));opacity:0;transition:opacity .2s';document.body.appendChild(f);}
+  f.style.opacity=hz&&hz.k==='flare'&&state==='play'?(hz.fl>0?Math.min(1,hz.fl):hz.warn?.12+.1*Math.sin(performance.now()/120):0):0;
+  if(M&&M.gx&&gx&&gxs&&state==='play'&&!gx._guest){const ri=rankIdx(gx.xp||0);$('mname').textContent=`${RANKS[ri][1]} ${gx.captain||''} · ${gx.shipName||SH().n}`.replace('  ',' ');}};
+const _update19=update;update=function(dt){_update19(dt);enemyTick(dt);hazTick(dt);if(!(M&&M.gx&&gx&&gxs)||gx._guest||state!=='play')return;
+  if(perk('repairs')&&ship.hull<ship.hullMax&&!enemies.some(e=>e.on&&!e.dead&&dist(e,ship)<900))ship.hull=Math.min(ship.hullMax,ship.hull+1.5*dt);
+  if(perk('shields')&&ship.shieldMax&&ship.shield<ship.shieldMax&&(ship.sinceHit||9)>2)ship.shield=Math.min(ship.shieldMax,ship.shield+ship.shieldMax*.05*dt);
+  if(perk('clamps')&&gxs.hold>0){if(gxs.hold>(gxs._lh||0))gxs.hold+=(gxs.hold-(gxs._lh||0))*.4;gxs._lh=gxs.hold;}else gxs._lh=0;};
+// map: hazard + wanted icons on sector nodes
+const _gxMapBadge19=gxMapBadge;gxMapBadge=function(s){let h=_gxMapBadge19(s);const k=HAZ[s.id],x=s.mx*1000,y=s.my*560;if(k)h+=`<text x="${x}" y="${y+46}" font-size="16" text-anchor="middle" style="pointer-events:none">${HAZN[k][0]}</text>`;
+  if(gx&&gx.wanted!==undefined&&wantedOpen().some(w=>!gx.wanted[w.id]&&w.secs.includes(s.id)))h+=`<text x="${x+34}" y="${y+6}" font-size="13" font-weight="800" fill="#ff5a4a" text-anchor="middle" style="pointer-events:none">WANTED</text>`;return h;};
+// ---------- STATION TABS: Paint shop + Wanted; Status gets rank ----------
+const _gxRenderDock19=gxRenderDock;gxRenderDock=function(){_gxRenderDock19();const side=$('ovGx').querySelector('.st2side');if(!side)return;const ref=side.querySelector('[data-g="journal"]')||side.querySelector('[data-g="map"]');
+  for(const[k,n]of[['paint','Paint shop'],['wanted','Wanted']]){if(side.querySelector(`[data-tab="${k}"]`))continue;const b=document.createElement('button');b.dataset.tab=k;if(gxTab===k)b.className='on';b.innerHTML=`<span class="n"></span>${n}`;side.insertBefore(b,ref);}
+  side.querySelectorAll('[data-tab] .n').forEach((n,i)=>n.textContent=(i+1)+'.');
+  const hdr=$('ovGx').querySelector('.st2hdr small, .st2top small');
+  if(gxTab==='paint'||gxTab==='wanted'){const st=$('ovGx').querySelector('.st2');const stats=st.querySelector('.st2stats');if(stats)stats.remove();let p=st.querySelector('.st2panel');if(!p){p=document.createElement('div');p.className='st2panel';st.appendChild(p);}
+    p.innerHTML=`<div class="st2ph"><span>${gxTab==='paint'?'Paint shop':'Wanted'}</span><button class="st2x" data-tab="hangar">✕</button></div><div class="st2pb gxbody">${gxTab==='paint'?gxPaintHtml():gxWantedHtml()}</div>`;}};
+function gxWantedHtml(){gx.wanted=gx.wanted||{};const L=wantedOpen();if(!L.length)return'<p class="gxsub">No posters yet. Fly a few patrols first.</p>';
+  return`<p class="gxsub">Notorious captains with a price on their heads. They turn up in the sectors listed. Bring them in, and the bounty pays on the spot.</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">`+L.map(W=>{const got=gx.wanted[W.id];
+    return`<div style="position:relative;background:#e9dcc0;color:#2a1e10;padding:12px;border:2px solid #6a4a20;font-family:Georgia,serif;box-shadow:0 4px 12px rgba(0,0,0,.4)"><div style="font:900 24px Georgia,serif;letter-spacing:4px;text-align:center">WANTED</div><div style="text-align:center;font-size:12px;letter-spacing:2px">BY THE CONCORD</div>
+    <div style="font:700 17px system-ui,sans-serif;text-align:center;margin:8px 0 2px">${esc(W.n)}</div><div style="text-align:center;font-size:13px">Ship: <b>${esc(W.ship)}</b></div><p style="font-size:13px;margin:8px 0">${esc(W.crime)}</p><div style="font-size:12px">Last seen: ${W.secs.map(s=>esc(SOLI(s).n.split(' · ')[0])).join(', ')}</div>
+    <div style="font:900 22px system-ui,sans-serif;text-align:center;margin-top:8px;color:#7a1a10">₡${Math.round(W.bounty*diffOf().rw*(perk('hunter')?1.15:1)).toLocaleString()}</div>
+    ${got?'<div style="position:absolute;inset:40% 6% auto;transform:rotate(-14deg);border:4px solid #b01a10;color:#b01a10;font:900 26px system-ui,sans-serif;text-align:center;letter-spacing:3px;background:rgba(233,220,192,.6)">CAPTURED</div>':''}</div>`;}).join('')+'</div>';}
+$('ovGx').addEventListener('click',e=>{const b=e.target.closest('[data-g="paint"],[data-g="paintreset"],[data-g="shipname"]');if(!b)return;e.stopImmediatePropagation();SND.ui();gx.paint=gx.paint||{};
+  if(b.dataset.g==='paint')gx.paint[b.dataset.pk]=b.dataset.v;if(b.dataset.g==='paintreset')gx.paint={};if(b.dataset.g==='shipname'){gx.shipName=($('shipNm').value||'').trim().slice(0,20);toast(gx.shipName?`She's the ${gx.shipName} now.`:'Name cleared');}
+  gxSave();gxRenderDock();},true);
+const _gxStatusHtml19=gxStatusHtml;gxStatusHtml=function(){const xp=gx.xp||0,ri=rankIdx(xp),nx=RANKS[ri+1],cur=RANKS[ri][0];gx.perks=gx.perks||[];
+  return`<div class="gxh" style="font-size:15px;margin-bottom:6px">Rank</div><div class="gxcard"><b style="font-size:18px;color:#ffd24a">${RANKS[ri][1]}</b> ${esc(gx.captain||'')} · ${xp.toLocaleString()} XP · ${diffOf().n} difficulty
+   <div style="height:8px;background:#12282c;border-radius:4px;overflow:hidden;margin:8px 0"><i style="display:block;height:100%;width:${nx?Math.round((xp-cur)/(nx[0]-cur)*100):100}%;background:linear-gradient(90deg,#e8b84a,#ffd24a)"></i></div>
+   <p class="gxk">${nx?`${(nx[0]-xp).toLocaleString()} XP to ${nx[1]}. Earn XP from kills, quests, rescues and wanted captains.`:'Highest rank reached.'}</p>
+   <p class="gxk"><b>Perks:</b> ${gx.perks.length?gx.perks.map(k=>`<b style="color:#e6f0ff">${PERKS[k].n}</b> (${PERKS[k].d})`).join(' · '):'none yet: rank up to choose one.'}</p></div>`+_gxStatusHtml19();};
+// perk picker overlay
+(function(){const st=document.createElement('style');st.textContent=`#perkBox{position:fixed;inset:0;z-index:46;display:flex;align-items:center;justify-content:center;background:rgba(2,8,12,.7)}#perkBox[hidden]{display:none}
+#perkBox .pk{zoom:var(--uiz,1);width:min(760px,94vw);background:linear-gradient(180deg,#0e2228,#081418);border:1px solid #ffd24a;padding:18px 22px;text-align:center;font:15px system-ui,sans-serif;color:#e6f0ff;box-shadow:0 0 60px rgba(255,210,74,.25)}
+#perkBox .qt{font:800 13px system-ui,sans-serif;letter-spacing:4px;color:#ffd24a}#perkBox h3{margin:6px 0 14px;font:800 24px system-ui,sans-serif}#perkBox .pkr{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#perkBox button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:14px;border:1px solid #2f6f78;background:rgba(95,224,208,.06);border-radius:4px;text-align:left}#perkBox button:hover{border-color:#ffd24a;background:rgba(255,210,74,.1)}#perkBox button b{font-size:17px;color:#ffd24a}#perkBox button span{color:#d8eaea;line-height:1.4}
+@media(max-width:600px){#perkBox .pkr{grid-template-columns:1fr}}`;document.head.appendChild(st);const d=document.createElement('div');d.id='perkBox';d.hidden=true;document.body.appendChild(d);
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;gx.perks=gx.perks||[];gx.perks.push(b.dataset.pk);gx.perkPend=Math.max(0,(gx.perkPend||1)-1);gxSave();d.hidden=true;toast(`Perk gained: ${PERKS[b.dataset.pk].n}`);sfx(784,.3,'triangle',.07);if(state==='docked')gxRenderDock();});})();
+// co-op: your wingman flies in your colors
+const _wingPres19=wingPres;wingPres=function(){const p=_wingPres19();const real=gx&&!gx._guest?gx:gxRealSave();if(p&&real&&real.paint)p.wpt=real.paint;return p;};
+const _wingApplyShip19=wingApplyShip;wingApplyShip=function(w){_wingApplyShip19(w);const p=NET.peers.find(q=>q.peer===w.pid),pr=p&&p.presence||{};w.pt=pr.wpt||null;};
+const _netSnap19=netSnap;netSnap=function(){const S=_netSnap19();if(S.wg&&NET.wings)for(const r of S.wg){const w=NET.wings[r[0]];if(w)r[13]=w.pt||0;}return S;};
+const _netApply19=netApply;netApply=function(S){_netApply19(S);if(S&&S.wg)for(const r of S.wg)if(wingC[r[0]])wingC[r[0]].pt=r[13]||null;};
+// achievements, codex, guide
+Object.assign(ACH,{captainrank:{n:'Captain on the Bridge',d:'Reach the rank of Captain.'},wanted:{n:'Brought to Justice',d:'Capture a wanted captain.'},wantedall:{n:'Clean Sweep',d:'Capture every wanted captain.'},chain:{n:'The Long Way Round',d:'Finish a story chain.'}});
+Object.assign(GUIDE,{rank:{t:'Rank and perks',d:'Kills, quests, rescues and wanted captains earn XP. Each promotion lets you pick a perk when you dock. Check your rank on the Status tab.'},
+  wantedg:{t:'Wanted captains',d:'Notorious pirates roam certain sectors. The Wanted tab at any station shows their posters. Capture one for a big bounty.'},
+  chaing:{t:'Story chains',d:'Some side quests are part of a longer story. Finish one part and the next appears on a station\'s board. They pay more and end with a scene.'},
+  hazard:{t:'Space hazards',d:'Some sectors are dangerous by nature: ion storms drain shields, black holes pull you in, solar flares burn unsheltered ships, and nebulas hide enemies. Look for the icon on the map.'},
+  vtypes:{t:'Enemy types',d:'Watch the tags under enemy ships. BOMBERS hit hard but are slow. SNIPERS keep their distance. MINE-LAYERS leave mines (shoot them!). Fallen STALKERS stay cloaked until they are right beside you.'},
+  paintg:{t:'Paint shop',d:'Every station has a Paint shop: pick hull and stripe colors, a decal, and give your ship a name.'}});
+const _guideCheck19=guideCheck;guideCheck=function(){_guideCheck19();if(!gx||!guideKnown('main'))return;if((gx.xp||0)>0)guideShow('rank');if(state==='docked'){if(wantedOpen().length)guideShow('wantedg');guideShow('paintg');}
+  if(gx.missions.some(m=>m.chain))guideShow('chaing');if(state==='play'&&gxs){if(gxs.hz)guideShow('hazard');if(enemies.some(e=>e.vt&&e.on&&!e.dead))guideShow('vtypes');}};
+// ---------- KEY REMAPPING (Settings → Controls) + TOUCH CONTROLS ----------
+const ACTIONS=[['KeyW','Thrust'],['KeyA','Turn left'],['KeyD','Turn right'],['KeyS','Brake / reverse'],['ShiftLeft','Boost'],['KeyR','Dock / salvage / mine (hold)'],['KeyJ','Jump (hold)'],['Tab','Switch seat'],['KeyM','Map'],['KeyL','Journal'],['KeyN','Autopilot target'],['KeyF','Launch fighters'],['Space','Fire (alternate)']];
+const keyName=c=>c.replace(/^Key/,'').replace(/^Digit/,'').replace('ShiftLeft','Left Shift').replace('ShiftRight','Right Shift').replace('Arrow','Arrow ').replace('ControlLeft','Left Ctrl');
+let rebindAct=null;
+const _menuPanel19b=menuPanel;menuPanel=function(p){if(p!=='keys'){const r=_menuPanel19b(p);if(p==='set'){const row=$('menuBox').querySelector('.mrow');if(row){const b=document.createElement('button');b.className='mmini';b.dataset.m='keys';b.textContent='⌨ Controls';row.prepend(b);
+      const l=document.createElement('label');l.className='mset';const tm=localStorage.getItem('viatores.touch')||'auto';l.innerHTML=`Touch controls <select data-v="touch" style="font:inherit;background:#0c1a20;color:#fff;border:1px solid #2f6f78;padding:4px 8px">${[['auto','Auto'],['on','On'],['off','Off']].map(([v,n])=>`<option value="${v}" ${tm===v?'selected':''}>${n}</option>`).join('')}</select>`;row.parentNode.insertBefore(l,row);
+      if(gx&&!gx._guest){const l2=document.createElement('label');l2.className='mset';l2.innerHTML=`Difficulty (${esc(gx.captain||'this captain')}) <select data-v="diff" style="font:inherit;background:#0c1a20;color:#fff;border:1px solid #2f6f78;padding:4px 8px">${Object.entries(GDIFF).map(([k,D])=>`<option value="${k}" ${(gx.diff||'normal')===k?'selected':''}>${D.n}</option>`).join('')}</select>`;row.parentNode.insertBefore(l2,row);}}}return r;}
+  const box=$('menuBox');box.innerHTML=`<div class="mlogo" style="font-size:clamp(24px,4vw,34px)">Controls</div><div class="mtag">Click an action, then press the new key. Esc cancels.</div>
+    <div style="display:flex;flex-direction:column;gap:4px;max-height:52vh;overflow:auto">${ACTIONS.map(([c,n])=>`<button class="mmini" data-m="rebind" data-c="${c}" style="display:flex;justify-content:space-between;text-align:left"><span>${n}</span><b style="color:${rebindAct===c?'#ffd24a':'#9fe8ff'}">${rebindAct===c?'press a key…':keyName(BIND[c]||c)}</b></button>`).join('')}</div>
+    <div class="mrow"><button class="mmini" data-m="keyreset">Reset to defaults</button><button class="mmini" data-m="set">◂ Back</button></div>`;};
+$('ovMenu').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const k=b.dataset.m;if(k==='keys'){e.stopImmediatePropagation();SND.ui();rebindAct=null;menuPanel('keys');}
+  else if(k==='rebind'){e.stopImmediatePropagation();SND.ui();rebindAct=b.dataset.c;window.REBINDING=true;menuPanel('keys');}
+  else if(k==='keyreset'){e.stopImmediatePropagation();BIND={};localStorage.setItem('viatores.keys','{}');rebindAct=null;window.REBINDING=false;toast('Controls reset');menuPanel('keys');}},true);
+addEventListener('keydown',e=>{if(!rebindAct)return;e.preventDefault();e.stopImmediatePropagation();if(e.code!=='Escape'){for(const L in BIND)if(BIND[L]===e.code)delete BIND[L];if(e.code===rebindAct)delete BIND[rebindAct];else BIND[rebindAct]=e.code;
+    localStorage.setItem('viatores.keys',JSON.stringify(BIND));toast(`${ACTIONS.find(a=>a[0]===rebindAct)[1]}: ${keyName(e.code)}`);}rebindAct=null;window.REBINDING=false;menuPanel('keys');},true);
+document.addEventListener('change',e=>{const s=e.target.closest('[data-v="touch"],[data-v="diff"]');if(!s)return;if(s.dataset.v==='touch'){localStorage.setItem('viatores.touch',s.value);touchSync();}else if(gx){gx.diff=s.value;gxSave();toast(`Difficulty: ${GDIFF[s.value].n}`);}});
+// touch controls
+const touchWanted=()=>{const t=localStorage.getItem('viatores.touch')||'auto';return t==='on'||(t==='auto'&&('ontouchstart' in window||navigator.maxTouchPoints>0));};
+(function(){const st=document.createElement('style');st.textContent=`#touchUI{position:fixed;inset:0;pointer-events:none;z-index:7}#touchUI[hidden]{display:none}#touchUI .stick{position:absolute;left:28px;bottom:100px;width:150px;height:150px;border-radius:50%;background:rgba(95,224,208,.10);border:2px solid rgba(95,224,208,.4);pointer-events:auto;touch-action:none}
+#touchUI .nub{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:rgba(95,224,208,.45);border:2px solid #5fe0d0}
+#touchUI .tb{position:absolute;pointer-events:auto;touch-action:none;width:64px;height:64px;border-radius:50%;background:rgba(8,22,26,.75);border:2px solid #5fe0d0;color:#fff;font:800 13px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
+body.touchon #comm{bottom:270px!important}body.touchon #hint{display:none!important}body.touchon #guide:not(.dock){top:140px!important}
+#touchUI .tb.on{background:rgba(255,210,74,.5);border-color:#ffd24a}#touchUI .tb.sm{width:50px;height:50px;font-size:12px}`;document.head.appendChild(st);
+  const d=document.createElement('div');d.id='touchUI';d.hidden=true;d.innerHTML=`<div class="stick"><div class="nub"></div></div>
+    <div class="tb" data-k="KeyR" style="right:110px;bottom:330px">HOLD R</div><div class="tb" data-k="KeyJ" style="right:30px;bottom:370px">JUMP</div><div class="tb" data-k="ShiftLeft" style="right:30px;bottom:290px">BOOST</div>
+    <div class="tb" data-k="Space" style="right:110px;bottom:250px">FIRE</div><div class="tb sm" data-t="Tab" style="left:14px;top:78px">SEAT</div><div class="tb sm" data-t="KeyM" style="left:72px;top:78px">MAP</div><div class="tb sm" data-t="KeyL" style="left:130px;top:78px">LOG</div>`;document.body.appendChild(d);
+  const stick=d.querySelector('.stick'),nub=d.querySelector('.nub');let sid=null;
+  const setDir=(dx,dy)=>{keys.KeyW=dy<-.3;keys.KeyS=dy>.55;keys.KeyA=dx<-.3;keys.KeyD=dx>.3;nub.style.transform=`translate(${dx*44}px,${dy*44}px)`;};
+  stick.addEventListener('pointerdown',e=>{sid=e.pointerId;stick.setPointerCapture(sid);mv(e);});const mv=e=>{if(e.pointerId!==sid)return;const r=stick.getBoundingClientRect();let dx=(e.clientX-r.left-r.width/2)/(r.width/2),dy=(e.clientY-r.top-r.height/2)/(r.height/2);const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}setDir(dx,dy);};
+  stick.addEventListener('pointermove',mv);for(const ev of['pointerup','pointercancel'])stick.addEventListener(ev,e=>{if(e.pointerId===sid){sid=null;setDir(0,0);}});
+  const fire=(code,down)=>{const ev=new KeyboardEvent(down?'keydown':'keyup',{code,key:code,bubbles:true});SYNTH.add(ev);window.dispatchEvent(ev);};
+  d.querySelectorAll('.tb').forEach(b=>{const k=b.dataset.k,t=b.dataset.t;
+    b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.classList.add('on');if(k){keys[k]=true;fire(k,true);if(k==='Space')mouse.down=true;}if(t){fire(t,true);fire(t,false);}});
+    for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>{b.classList.remove('on');if(k&&keys[k]){keys[k]=false;fire(k,false);if(k==='Space')mouse.down=false;}});});})();
+function touchSync(){const d=$('touchUI');const on=touchWanted()&&state==='play';if(d.hidden===on)d.hidden=!on;document.body.classList.toggle('touchon',on);}
+setInterval(touchSync,400);
 
 /* ---------- loop ---------- */
 setup(sel);renderHangar();netInit();$('btnMulti').onclick=netOpen;menuOpen('main');
