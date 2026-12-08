@@ -2111,7 +2111,7 @@ const CAP_AB=[
  {k:'power',n:'POWER',cd:0,col:'#ffb43c',d:'Route power: Engines (speed), Weapons (fire rate) or Shields (recharge)'},
  {k:'mark',n:'MARK',cd:2,col:'#ff5ad0',tgt:true,r:40,d:'Mark an enemy or spot: the Pilot and Gunner can see it, and the AI gunner shoots it first'},
  {k:'stealth',n:'STEALTH',cd:25,col:'#8affc8',d:'Run dark for 8 s: enemies lose you unless they get close. Shields go offline, and any shot breaks it'}];
-const crewBlind=()=>M&&M.type==='crew'&&(seat==='captain'||seat==='gunner');
+let crewBlind=()=>M&&M.type==='crew'&&(seat==='captain'||seat==='gunner');
 function crewSetup(){crew={stealthT:0,savedSh:0,cd:{},bombs:4,swarm:[],repairT:0,power:0,mark:null,pend:null,flash:0,aiT:2,hov:-1,smokeT:0,
   baseS:Object.assign({},LO.S),baseP:Object.assign({},LO.pilot),baseRegen:LO.regen};
   seat='captain';ship.missiles=M.missiles||0;applyPower();engInit();}
@@ -3642,7 +3642,7 @@ $('ovMenu').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if
   else if(k==='arch'){e.stopImmediatePropagation();SND.ui();menuSrc='sp';forcePractice=false;$('ovMenu').hidden=true;state='title';setup(Math.min(runNext(),TRAIN_N-1));sel=MISSIONS.indexOf(M);renderHangar();show('ovTitle',true);}
   else if(k==='gxnew'){e.stopImmediatePropagation();SND.ui();menuPanel('gxnew');}
   else if(k==='gxnewc'){e.stopImmediatePropagation();SND.ui();if(b.dataset.arm){menuPanel('gxnew');}else{b.dataset.arm=1;b.querySelector('small').textContent='Click again to erase your save and start over';}}
-  else if(k==='gxstart'){e.stopImmediatePropagation();SND.start();gxNew();menuSrc='gx';$('ovMenu').hidden=true;gxDock('anchor',true);}
+  else if(k==='gxstart'){e.stopImmediatePropagation();SND.start();gxNew();menuSrc='gx';$('ovMenu').hidden=true;gxDock(gx.at,true);}
   else if(k==='gxcont'){e.stopImmediatePropagation();SND.start();menuSrc='gx';$('ovMenu').hidden=true;gxDock(gx.lastDock,true);}},true);
 // stop the hangar main-menu button returning to galaxy confusion
 const _menuOpen1=menuOpen;menuOpen=function(p){if(gxShipRAF)cancelAnimationFrame(gxShipRAF);$('ovGx').hidden=true;$('ovMap').hidden=true;return _menuOpen1(p);};
@@ -5256,7 +5256,7 @@ $('ovMenu').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if
   else if(k==='slotnew'){e.stopImmediatePropagation();SND.ui();slotNew=n;menuPanel('slotnew');}
   else if(k==='slotdel'){e.stopImmediatePropagation();SND.ui();if(slotDel===n){localStorage.removeItem(slotKey(n));slotDel=0;if(GXKEY===slotKey(n))gx=null;}else slotDel=n;menuPanel('sp');}
   else if(k==='slotgo'){e.stopImmediatePropagation();SND.start();const nm=($('capName').value||'').trim().slice(0,18)||'Captain',d=(document.querySelector('input[name="capDiff"]:checked')||{}).value||'normal';
-    slotUse(slotNew);gxNew();gx.captain=nm;gx.diff=d;gxSave();menuSrc='gx';$('ovMenu').hidden=true;gxDock('anchor',true);}},true);
+    slotUse(slotNew);gxNew();gx.captain=nm;gx.diff=d;gxSave();menuSrc='gx';$('ovMenu').hidden=true;gxDock(gx.at,true);}},true);
 // difficulty effects
 const _mkEnemy19=mkEnemy;mkEnemy=function(spec,wait){const e=_mkEnemy19(spec,wait);if(M&&M.gx&&gx){const D=diffOf();e.hp=e.max=Math.round(e.hp*D.hp);e.shield=e.shieldMax=Math.round((e.shield||0)*D.hp);e.dmg*=D.dmg;}return e;};
 // ---------- RANK & PERKS ----------
@@ -6768,6 +6768,179 @@ function bassBoom(str){if(!AC||!AUD.sfxBus)return;const n=performance.now();if(n
   const s=AC.createBufferSource(),lp=AC.createBiquadFilter(),g2=AC.createGain();s.buffer=AUD.noise;lp.type='lowpass';lp.frequency.value=220;g2.gain.setValueAtTime(.4*str,t);g2.gain.exponentialRampToValueAtTime(.0001,t+.4);s.connect(lp).connect(g2).connect(AUD.sfxBus);s.start(t,Math.random(),.45);}catch(e){}
   rumble(str,Math.round(140+str*260));}
 {const _boom=boom;boom=function(x,y,n,col){const r=_boom.apply(this,arguments);try{if(typeof ship!=='undefined'&&ship&&n>=8){const d=Math.hypot(x-ship.x,y-ship.y),near=Math.max(0,1-d/1600);if(near>.05)bassBoom(Math.min(1,(n/40))*near);}}catch(e){}return r;};}
+
+/* ===================== Deimos Academy: the flight and gunner trials ===================== */
+SOL.push({id:'deimos',n:'Deimos · Flight Academy',body:'Deimos',mx:.55,my:.20,w:[5200,3800],rocks:30,ore:['iron'],oreN:6,wrecks:0,pir:0,danger:0,
+  st:{n:'Deimos Academy',fac:'Viatores',x:2600,y:1900,ships:['courier'],mods:['twin','plate1','lshield','thr1','boost','cargo','scan','mrack']},
+  jp:[[600,600],[4700,3300]],planet:{c:['#e07a4a','#4a1a10'],r:2300,x:6400,y:-1000},
+  lore:'Mars\'s small outer moon. The Viatores Flight Academy trains every new captain here before they get a ship of their own.'});
+SECCOL.deimos='#a8786a';
+const TUTR=[[3350,1650,150],[3950,1250,150],[4350,1850,150],[3800,2500,150],[1500,2700,190]];
+const TUTC=[[1150,2150],[950,1750],[1250,1400]];
+const TUTW=[1750,950];
+const TUT=[
+ {k:'thrust',t:'Engines',d:'Hold <b>W</b> to fire the main engines. Steer with <b>A</b> and <b>D</b>. <b>S</b> brakes.'},
+ {k:'rings',t:'Flight rings',d:'Fly through the gold rings in order. Follow the arrow.'},
+ {k:'boost',t:'Boost',d:'Hold <b>Shift</b> to boost and reach the far ring.'},
+ {k:'crates',t:'Pick up supplies',d:'Fly over the 3 supply crates to scoop them into your hold.'},
+ {k:'salvage',t:'Salvage',d:'Stop next to the wreck and hold <b>R</b> to salvage it.'},
+ {k:'gunner',t:'Gunner seat',d:'Press <b>Tab</b> to switch to the Gunner seat. Your AI pilot takes the helm.'},
+ {k:'drones',t:'Target practice',d:'Aim with the mouse and hold <b>left click</b> to fire. Destroy the 4 target drones.'},
+ {k:'pilot',t:'Back to the helm',d:'Press <b>Tab</b> until you are back in the <b>Pilot</b> seat.'},
+ {k:'raider',t:'Live fire',d:'A Red Drift raider slipped past the patrol. Aim with the mouse, click to fire, and destroy it.'},
+ {k:'dock',t:'Return to the Academy',d:'Fly back to Deimos Academy, slow down, and hold <b>R</b> to dock.'}];
+const tutOn=()=>gx&&gx.tut&&!gx.tut.done&&!gx._guest;
+const tutStep=()=>TUT[gx.tut.i]||TUT[TUT.length-1];
+function tutBestFit(k){const S=GXSHIPS[k],fit={W:[],D:[],E:[],U:[]};
+  for(const t in fit){const L=Object.entries(GXMOD).filter(([,m])=>m.t===t&&!/Fallen|Light|Shining/.test(m.o||'')).sort((a,b)=>b[1].c-a[1].c).map(([id])=>id);fit[t]=L.slice(0,S.slots[t]||0);}
+  return fit;}
+{const _n=gxNew;gxNew=function(){_n.apply(this,arguments);
+  Object.assign(gx,{cr:0,ship:'steadfast',owned:['steadfast'],inv:[],at:'deimos',lastDock:'deimos',hull:null,tut:{i:0,c:0,ring:0,boost:0}});
+  gx.fit=tutBestFit('steadfast');gx.missiles=missileCap();gxSave();};}
+function tutAdvance(){const T=gx.tut;T.i++;T.c=0;T.boost=0;sfx(660,.12,'triangle',.06);setTimeout(()=>sfx(990,.18,'triangle',.06),90);
+  if(T.i>=TUT.length){T.i=TUT.length-1;return;}const S=tutStep();toast(`Trial ${T.i+1} of ${TUT.length}: ${S.t}`);gxSave();tutSetup();}
+function tutSetup(){if(!tutOn()||!gxs||gxs.id!=='deimos')return;const T=gx.tut,k=tutStep().k;
+  if(k==='crates'&&!gxs.tutC){gxs.tutC=TUTC.map(([x,y])=>({x,y,t:1e9,got:false,tut:1}));gxs.crates.push(...gxs.tutC);}
+  if(k==='salvage'&&!gxs.tutW){gxs.tutW={x:TUTW[0],y:TUTW[1],a:.6,sz:1.5,looted:false,item:null,bait:false,seed:4242};gxs.wrecks.push(gxs.tutW);}
+  if(k==='drones'&&!gxs.tutD){gxs.tutD=[];for(let i=0;i<4;i++){const q=i/4*TAU+.4,e=mkEnemy({hp:30,dmg:0,rate:.01,small:true,from:[ship.x+Math.cos(q)*520,ship.y+Math.sin(q)*520]},1e9);e.tutDrone=1;e.on=true;e.wait=0;e.px=e.x;e.py=e.y;e.vx=e.vy=0;gxs.tutD.push(e);enemies.push(e);}}
+  if(k==='raider'&&!gxs.tutE){const q=Math.random()*TAU,e=mkEnemy({hp:45,dmg:5,rate:1.5,from:[ship.x+Math.cos(q)*1000,ship.y+Math.sin(q)*1000]});e.on=true;e.wait=0;gxs.tutE=e;enemies.push(e);
+    toast('Okafor: "That one is real, cadet. Take it down."',true);}}
+function tutTarget(){if(!gxs)return null;const T=gx.tut,k=tutStep().k;
+  if(k==='rings')return{x:TUTR[T.ring][0],y:TUTR[T.ring][1]};if(k==='boost')return{x:TUTR[4][0],y:TUTR[4][1]};
+  if(k==='crates'&&gxs.tutC){const c=gxs.tutC.find(c=>!c.got);return c;}if(k==='salvage')return gxs.tutW;
+  if(k==='drones'&&gxs.tutD)return gxs.tutD.find(e=>!e.dead);if(k==='raider')return gxs.tutE&&!gxs.tutE.dead?gxs.tutE:null;
+  if(k==='dock'&&gxs.st)return gxs.st;return null;}
+function tutTick(dt){if(!tutOn()||state!=='play'||!gxs||gxs.id!=='deimos'||!ship)return;const T=gx.tut,k=tutStep().k;tutSetup();
+  if(k==='thrust'){if(ship.thr||keys.KeyW)T.c+=dt;if(T.c>1.4)tutAdvance();}
+  else if(k==='rings'){const r=TUTR[T.ring];if(Math.hypot(ship.x-r[0],ship.y-r[1])<r[2]){T.ring++;sfx(880+T.ring*110,.15,'triangle',.06);if(T.ring>=4)tutAdvance();else toast(`Ring ${T.ring} of 4`);}}
+  else if(k==='boost'){if(ship.bst)T.boost+=dt;const r=TUTR[4];if(Math.hypot(ship.x-r[0],ship.y-r[1])<r[2]){if(T.boost>.6)tutAdvance();else if(!T.warn){T.warn=1;toast('Hold Shift on the way to boost',true);}}}
+  else if(k==='crates'){const n=gxs.tutC.filter(c=>c.got).length;if(n!==T.c){T.c=n;if(n<3)toast(`Supply crate ${n} of 3`);}if(n>=3)tutAdvance();}
+  else if(k==='salvage'){if(gxs.tutW.looted)tutAdvance();}
+  else if(k==='gunner'){if(seat==='gunner')tutAdvance();}
+  else if(k==='drones'){for(const e of gxs.tutD){if(e.dead)continue;e.x=e.px;e.y=e.py;e.vx=e.vy=0;e.cd=99;e.a+=dt*1.5;}const n=gxs.tutD.filter(e=>e.dead).length;if(n!==T.c){T.c=n;if(n<4)toast(`Drone ${n} of 4 down`);}if(n>=4)tutAdvance();}
+  else if(k==='pilot'){if(seat==='captain')tutAdvance();}
+  else if(k==='raider'){if(gxs.tutE&&gxs.tutE.dead){toast('Okafor: "Clean kill. Bring my ship home."');tutAdvance();}}
+  if(ship.hull<ship.hullMax*.35)ship.hull=ship.hullMax*.35;}
+{const _u=gxUpdate;gxUpdate=function(dt){_u(dt);try{tutTick(dt);}catch(e){console.error(e);}};}
+{const _b=gxBuildSector;gxBuildSector=function(id,how){_b(id,how);if(id==='deimos'){const Mx=MISSIONS[GXI];Mx.keep=[...(Mx.keep||[]),...TUTR.map(r=>[r[0],r[1],260]),...TUTC.map(c=>[c[0],c[1],160]),[TUTW[0],TUTW[1],220]];}};}
+{const _e=gxEnter;gxEnter=function(id,how){const r=_e(id,how);if(id==='deimos'&&tutOn()){gxs.tutC=gxs.tutW=gxs.tutD=gxs.tutE=null;const T=gx.tut;tutSetup();
+    setTimeout(()=>{if(tutOn())toast(`Trial ${T.i+1} of ${TUT.length}: ${tutStep().t}`);},1200);}return r;};}
+{const _m=gxOpenMap;gxOpenMap=function(mode){if(tutOn()&&(mode==='jump'||mode==='fold')){toast('Finish your Academy trials first. You can skip them when docked at the Academy.',true);if(gxs){gxs.jT=0;gxs.fold=0;}return;}return _m(mode);};}
+// arrow, rings and labels
+{const _d=gxDraw;gxDraw=function(t){_d(t);if(!tutOn()||!gxs||gxs.id!=='deimos'||!ship)return;const T=gx.tut,k=tutStep().k;ctx.save();
+  TUTR.forEach((r,i)=>{const cur=(k==='rings'&&i===T.ring)||(k==='boost'&&i===4),done=(i<4&&(T.ring>i||TUT.findIndex(s=>s.k==='rings')<T.i))||(i===4&&T.i>TUT.findIndex(s=>s.k==='boost'));
+    if(done)return;const pulse=cur?.75+.25*Math.sin(t*5):.35;ctx.globalAlpha=pulse;ctx.lineWidth=cur?14:8;ctx.strokeStyle=i===4?'#5cf0ff':'#ffd24a';ctx.beginPath();ctx.arc(r[0],r[1],r[2],0,TAU);ctx.stroke();
+    ctx.globalAlpha=pulse*.25;ctx.lineWidth=40;ctx.beginPath();ctx.arc(r[0],r[1],r[2],0,TAU);ctx.stroke();
+    ctx.globalAlpha=pulse;ctx.fillStyle='#fff';ctx.font='800 34px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i===4?'BOOST':String(i+1),r[0],r[1]);});
+  ctx.globalAlpha=1;
+  if(gxs.tutD)for(const e of gxs.tutD)if(!e.dead){ctx.strokeStyle='#ff5a5a';ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(e.x,e.y,46+4*Math.sin(t*6),0,TAU);ctx.stroke();ctx.setLineDash([]);}
+  const tg=tutTarget();if(tg){const dx=tg.x-ship.x,dy=tg.y-ship.y,d=Math.hypot(dx,dy);if(d>220){const a=Math.atan2(dy,dx),R=150;ctx.translate(ship.x+Math.cos(a)*R,ship.y+Math.sin(a)*R);ctx.rotate(a);
+    ctx.globalAlpha=.75+.25*Math.sin(t*6);ctx.fillStyle='#ffd24a';ctx.strokeStyle='#4a3000';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(34,0);ctx.lineTo(-14,-22);ctx.lineTo(-4,0);ctx.lineTo(-14,22);ctx.closePath();ctx.fill();ctx.stroke();}}
+  ctx.restore();};}
+// tracker: the trial replaces the main quest line
+{const _tr=gxTrackHtml;gxTrackHtml=function(){if(!tutOn())return _tr();const T=gx.tut,S=tutStep(),k=S.k;
+  const p=k==='rings'?`${T.ring}/4`:k==='crates'?`${T.c}/3`:k==='drones'?`${T.c}/4`:'';
+  return`<div class="trk trkmain"><span class="ti">✦</span><span class="tg">TRIAL ${T.i+1}/${TUT.length}</span><b>${S.t}</b>${p?`<span class="tp">${p}</span>`:''}<span class="tl">${S.d}</span></div>`;};}
+// docking: welcome, skip and graduation
+function tutGraduate(skip){const T=gx.tut;T.done=1;gx.owned=gx.owned.filter(k=>k!=='steadfast');gx.fit={W:[],D:[],E:[],U:[]};gx.inv=['plate1'];gx.hull=null;gx.met.okafor=1;
+  const pick=k=>{gx.ship=k;if(!gx.owned.includes(k))gx.owned.push(k);if(k==='courier')gx.cr-=GXSHIPS.courier.cost;gxFitAuto();gx.missiles=Math.min(gx.missiles,missileCap());gxSave();gxRenderDock();
+    setTimeout(()=>gxModal('Welcome to the fleet, Captain',`<p>Okafor: <i>"The ${esc(GXSHIPS[k].n)} is yours now. And I have your first real job: Red Drift scouts are sniffing around the <b>Ceres Belt</b>. Knock down five raiders, then report to me at <b>Tranquility Anchor</b>."</i></p><p>Your <b>★ main quest</b> runs the whole game, and each chapter arrives on its own. You can also carry <b>one side quest</b> from the Missions board. Press <b>L</b> any time for your Journal.</p><p class="gxk">To leave Deimos: fly into a <b>jump point</b> (the blue dashed circles) and hold <b>J</b>, then pick the Ceres Belt on the Sol map.</p>`,'Aye, Commander'),400);};
+  if(skip){gx.cr=1500;pick('lantern');return;}
+  gx.cr+=6000;gxSave();
+  gxModal('Academy trials complete',`<p>Okafor: <i>"Flight, guns, salvage, and a real kill on your first day. You'll do. The Steadfast goes back to the Academy, but you've earned this."</i></p><p><b>+₡6,000</b> graduation pay. Choose your first ship:</p>
+    <div class="gxcard"><h4>Lantern · free</h4><p>${esc(GXSHIPS.lantern.d)}</p><p class="gxk">Keep all ₡6,000 for gear and add-ons.</p></div>
+    <div class="gxcard"><h4>St. Brendan · ₡6,000</h4><p>${esc(GXSHIPS.courier.d)}</p><p class="gxk">A faster interceptor, but it takes all your graduation pay.</p></div>`,
+    'Take the Lantern',()=>pick('lantern'),'Buy the St. Brendan',()=>pick('courier'));}
+function tutWelcome(){gxModal('Deimos Academy · 2350',`<p>Commander Hanna Okafor meets you on the flight deck.</p><p><i>"The Viatores are stretched thin, cadet, so we're running your final trials today. You'll fly the <b>Steadfast</b>, the Academy's own frigate. Don't get attached, she goes back when you're done.</i></p><p><i>Pass the trials and you earn your graduation pay, enough for a ship of your own."</i></p><p class="gxk">10 short trials: flying, boosting, picking up supplies, salvage, the gunner seat, and one real raider.</p>`,
+  'Begin the trials',()=>{gx.tut.seen=1;gxSave();gxEnter('deimos','dock');},'Skip training',()=>{gxModal('Skip the Academy trials?','<p>You start with the old <b>Lantern</b> and ₡1,500 instead of earning the ₡6,000 graduation pay.</p>','Skip them',()=>tutGraduate(true),'Go back',()=>setTimeout(tutWelcome,200));});}
+let tutIv=0;
+{const _dk=gxDock;gxDock=function(id,quiet,tab){const r=_dk.apply(this,arguments);if(id==='deimos'&&tutOn()){let n=0;clearInterval(tutIv);tutIv=setInterval(()=>{n++;if(!tutOn()||n>240||state==='play'){clearInterval(tutIv);return;}
+    if(state==='docked'&&gx.at==='deimos'&&!$('gxModal')&&!($('introCv')&&!$('introCv').hidden)&&n>1){clearInterval(tutIv);tutDockMsg();}},500);}return r;};}
+function tutDockMsg(){const k=tutStep().k;if(k==='dock')tutGraduate(false);else if(!gx.tut.seen)tutWelcome();
+  else gxModal('Deimos Academy',`<p>Okafor: <i>"Your trials aren't done, cadet. Next up: ${tutStep().t.toLowerCase()}."</i></p>`,'Back to the trials',()=>gxEnter('deimos','dock'),'Skip training',()=>gxModal('Skip the Academy trials?','<p>You start with the old <b>Lantern</b> and ₡1,500 instead of earning the ₡6,000 graduation pay.</p>','Skip them',()=>tutGraduate(true),'Go back',()=>{}));}
+// intro's last slide
+INTRO[INTRO.length-1]={t:'Deimos Academy',s:'On the little moon of Mars, the Viatores train their new captains. Pass the trials, and you earn a ship of your own.',v:'lantern'};
+// Deimos backdrop is always red Mars; hide the main-quest arrow during the trials
+{const _ab=artBuild;artBuild=function(){const k0=ART.key;_ab.apply(this,arguments);if(ART.key!==k0&&gxs&&gxs.id==='deimos'&&ART.pl)Object.assign(ART.pl,{c:['#ffb08a','#d0603a','#5a1a10'],ring:false,moon:false,x:.78,y:.3,r:190,bands:3});};}
+{const _op=objPoint;objPoint=function(m){if(tutOn())return null;return _op.apply(this,arguments);};}
+
+/* ===================== Debug mode: jump anywhere, max ship, ground levels ===================== */
+const DBG={god:false};try{Object.assign(DBG,JSON.parse(localStorage.getItem('viatores.debug')||'{}'));}catch(e){}
+const dbgSave=()=>{try{localStorage.setItem('viatores.debug',JSON.stringify(DBG));}catch(e){}};
+const dbgSectors=()=>[...SOL,...(typeof HOLLIS!=='undefined'?HOLLIS:[]),...(typeof KESSA!=='undefined'?KESSA:[])].filter(s=>s&&s.id);
+function dbgEnsureGame(){if(gx)return true;if(!gxLoad())gxNew();menuSrc='gx';return true;}
+function dbgMaxShip(){dbgEnsureGame();const k='covenant';if(gx.tut&&!gx.tut.done){gx.tut.done=1;gx.met.okafor=1;}
+  gx.owned=[...new Set([...gx.owned.filter(x=>x!=='steadfast'||!gx.tut),...Object.keys(GXSHIPS).filter(x=>x!=='seraph')])];gx.ship=k;
+  gx.addonsBy=gx.addonsBy||{};const A=['arms','shield','nacelle','sensor','cargo'];gx.addonsBy[k]=A.slice(0,(typeof ADDMAX!=='undefined'?ADDMAX[k]:5)||5);
+  const S=SH(),fit={W:[],D:[],E:[],U:[]};for(const t in fit){const L=Object.entries(GXMOD).filter(([,m])=>m.t===t&&!/Fallen/.test(m.o||'')).sort((a,b)=>b[1].c-a[1].c).map(([id])=>id);fit[t]=L.slice(0,S.slots[t]||0);}
+  gx.fit=fit;for(const id of ['optics','array','threat'])if(GXMOD[id]&&!Object.values(gx.fit).flat().includes(id))gx.inv.push(id);
+  gx.missiles=missileCap();gx.hull=null;gx.cr=Math.max(gx.cr,250000);gxSave();
+  if(state==='docked')gxRenderDock();else if(state==='play'&&gxs){gxEnter(gx.at,'dock');}toast('Debug: Covenant maxed out: every add-on, best modules, ₡250,000');}
+function dbgFly(id){dbgEnsureGame();if(typeof GR!=='undefined'&&GR)return toast('Finish or win the ground mission first',true);
+  ['ovMenu','ovMap','ovTitle'].forEach(o=>{const e=$(o);if(e)e.hidden=true;});const m=$('gxModal');if(m)m.remove();
+  if(gx.tut&&!gx.tut.done&&id!=='deimos'){gx.tut.done=1;gx.met.okafor=1;if(gx.ship==='steadfast'&&!gx.owned.includes('lantern')){gx.owned.push('lantern');}}
+  gx.flags.gate=1;gxEnter(id,'jump');dbgClose();}
+function dbgGround(biome,obj,big){dbgEnsureGame();dbgClose();const go=()=>groundStart({biome,obj,n:3,big:!!big,title:`Debug: ${obj} (${biome})`,place:'Debug landing'},(ok,loot)=>{if(loot)for(const k in loot)addCargo(k,loot[k]);});
+  if(state==='play'){go();return;}const m=$('gxModal');if(m)m.remove();['ovMenu','ovMap','ovTitle'].forEach(o=>{const e=$(o);if(e)e.hidden=true;});
+  if(gx.tut&&!gx.tut.done){gx.tut.done=1;gx.met.okafor=1;}gxEnter(gx.at||'anchor','dock');setTimeout(go,700);}
+function dbgSpawn(kind){if(state!=='play'||!ship)return toast('Launch into space first',true);dbgClose();
+  if(kind==='raiders')for(let i=0;i<3;i++)enemies.push(mkEnemy({hp:45,dmg:7,rate:1.35,c:{x:ship.x,y:ship.y}}));
+  if(kind==='fallen')for(let i=0;i<3;i++){const e=mkEnemy({hp:110,shield:80,dmg:12,rate:1.1,c:{x:ship.x,y:ship.y}});e.fallen=1;e.fcd=2;enemies.push(e);}
+  if(kind==='lance')capSpawn('lance',ship.x+1300,ship.y-400);
+  if(kind==='boarding'&&typeof gxBoarding==='function')gxBoarding('Debug: boarders on the lower deck!');}
+function dbgClose(){const p=$('dbgPanel');if(p)p.hidden=true;}
+function dbgOpen(){dbgEnsureGame();let p=$('dbgPanel');if(!p){p=document.createElement('div');p.id='dbgPanel';document.body.appendChild(p);
+    const st=document.createElement('style');st.textContent=`#dbgPanel{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(2,6,12,.78);font-family:Inter,system-ui,sans-serif;color:#e6f0ff}#dbgPanel[hidden]{display:none}
+    #dbgPanel .dw{width:min(860px,95vw);max-height:92vh;overflow:auto;background:#0a1220;border:2px solid #ff9a3a;border-radius:14px;padding:16px 20px;box-shadow:0 0 40px rgba(255,140,40,.25)}
+    #dbgPanel h2{margin:0;font:900 22px system-ui,sans-serif;color:#ffb35a;letter-spacing:1px}#dbgPanel h3{margin:14px 0 6px;font:700 13px system-ui,sans-serif;color:#9fb6da;letter-spacing:1.5px;text-transform:uppercase}
+    #dbgPanel .dg{display:flex;flex-wrap:wrap;gap:6px}#dbgPanel button{all:unset;cursor:pointer;padding:7px 11px;border:1px solid #3a5a8a;border-radius:8px;background:#0d1830;font:600 13px Inter,system-ui,sans-serif;color:#cfe3ff}
+    #dbgPanel button:hover{border-color:#ffb35a}#dbgPanel button.on{background:#5a3a10;border-color:#ffb35a;color:#fff}#dbgPanel table{border-collapse:collapse}#dbgPanel td{padding:3px 4px}#dbgPanel .dk{font-size:12px;color:#8aa0c0}`;document.head.appendChild(st);
+    p.addEventListener('click',e=>{if(e.target===p)return dbgClose();const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+      if(a==='x')dbgClose();else if(a==='max')dbgMaxShip();else if(a==='cr'){gx.cr+=100000;gxSave();if(state==='docked')gxRenderDock();toast('Debug: +₡100,000');}
+      else if(a==='god'){DBG.god=!DBG.god;dbgSave();toast(DBG.god?'Debug: god mode on':'Debug: god mode off');}
+      else if(a==='gate'){gx.flags.gate=1;gx.flags.act1=1;gxSave();toast('Debug: Act I flags set, Jacob Gate open');}
+      else if(a==='fly')dbgFly(b.dataset.s);else if(a==='gr')dbgGround(b.dataset.b,b.dataset.o,DBG.big);else if(a==='big'){DBG.big=!DBG.big;dbgSave();}
+      else if(a==='win'){if(typeof GR!=='undefined'&&GR){dbgClose();grEnd(true);}else toast('No ground mission running',true);}
+      else if(a==='sp')dbgSpawn(b.dataset.k);
+      else if(a==='tutr'){gx.tut={i:0,c:0,ring:0,boost:0};gx.ship='steadfast';if(!gx.owned.includes('steadfast'))gx.owned.push('steadfast');gx.fit=tutBestFit('steadfast');gx.missiles=missileCap();gx.hull=null;gxSave();dbgClose();gxDock('deimos',true);}
+      else if(a==='tuts'){if(gx.tut&&!gx.tut.done){dbgClose();if(state!=='docked')gxDock('deimos',true);setTimeout(()=>tutGraduate(true),300);}else toast('The trials are already finished',true);}
+      if(!p.hidden)dbgRender();});}
+  p.hidden=false;dbgRender();}
+function dbgRender(){const p=$('dbgPanel');const B=['earth','mars','colony','deck'],O=['retrieve','defend','scavenge','boarding'];
+  p.innerHTML=`<div class="dw"><div style="display:flex;justify-content:space-between;align-items:center"><h2>🛠 DEBUG MODE</h2><button data-a="x">Close (\`)</button></div>
+  <div class="dk">Press the <b>\`</b> key (left of 1) any time to open this. Changes save to your current game.</div>
+  <h3>Ship</h3><div class="dg"><button data-a="max">Max out ship (Covenant)</button><button data-a="cr">+₡100,000</button><button data-a="god" class="${DBG.god?'on':''}">God mode: ${DBG.god?'ON':'off'}</button><button data-a="gate">Open Jacob Gate + Act I</button></div>
+  <h3>Fly to any sector</h3><div class="dg">${dbgSectors().map(s=>`<button data-a="fly" data-s="${s.id}">${esc(s.n.split(' · ')[0])}${s.id===gx.at?' ●':''}</button>`).join('')}</div>
+  <h3>Ground levels</h3><div class="dk" style="margin-bottom:6px">Pick a planet and an objective. <button data-a="big" class="${DBG.big?'on':''}" style="padding:3px 8px">Big map: ${DBG.big?'ON':'off'}</button> <button data-a="win" style="padding:3px 8px">Win current ground mission</button></div>
+  <table>${B.map(b=>`<tr><td class="dk" style="width:70px">${b}</td><td><div class="dg">${O.map(o=>`<button data-a="gr" data-b="${b}" data-o="${o}">${o}</button>`).join('')}</div></td></tr>`).join('')}</table>
+  <h3>Spawn (in space)</h3><div class="dg"><button data-a="sp" data-k="raiders">3 raiders</button><button data-a="sp" data-k="fallen">3 Fallen</button><button data-a="sp" data-k="lance">Hollow Lance</button><button data-a="sp" data-k="boarding">Boarding party</button></div>
+  <h3>Academy trials</h3><div class="dg"><button data-a="tutr">Restart the trials</button><button data-a="tuts">Skip the trials</button></div></div>`;}
+addEventListener('keydown',e=>{if(e.code!=='Backquote'||e.repeat||/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||''))return;e.preventDefault();const p=$('dbgPanel');if(p&&!p.hidden)dbgClose();else dbgOpen();},true);
+(function dbgTick(){requestAnimationFrame(dbgTick);if(!DBG.god)return;try{if(typeof ship!=='undefined'&&ship&&state==='play'&&ship.hullMax){ship.hull=ship.hullMax;if(ship.shieldMax)ship.shield=ship.shieldMax;}if(typeof GR!=='undefined'&&GR&&GR.p)GR.p.hp=GR.p.hpMax;}catch(e){}})();
+{const _mp=menuPanel;menuPanel=function(p){const r=_mp.apply(this,arguments);if(p==='set'){const row=$('menuBox').querySelector('.mrow');if(row&&!row.querySelector('[data-dbg]')){const b=document.createElement('button');b.className='mmini';b.dataset.dbg=1;b.textContent='🛠 Debug mode';b.onclick=e=>{e.stopPropagation();dbgOpen();};row.appendChild(b);}}return r;};}
+
+/* ===================== Open space view + fog of war (discover each sector) ===================== */
+crewBlind=()=>M&&M.type==='crew'&&!M.gx&&(seat==='captain'||seat==='gunner');
+const FOGC=160;
+GXMOD.optics.d='Reveals 30% more of the fog around your ship as you explore.';
+GXMOD.array.d='Reveals 60% more of the fog around your ship as you explore.';
+function fogR(){let r=760;try{if(hasMod('optics'))r*=1.3;if(hasMod('array'))r*=1.6;if(addonsOf().includes('sensor'))r*=1.15;}catch(e){}return r;}
+function fogGrid(){if(!gxs||!gxs.S)return null;if(gxs.fog)return gxs.fog;const S=gxs.S,cw=Math.ceil(S.w[0]/FOGC),ch=Math.ceil(S.w[1]/FOGC),a=new Uint8Array(cw*ch);
+  const store=gx._guest?(gxs._fogMem=gxs._fogMem||{}):(gx.fogBy=gx.fogBy||{}),str=store[S.id];
+  if(str&&str.length===cw*ch)for(let i=0;i<a.length;i++)a[i]=str.charCodeAt(i)===49?1:0;
+  const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const cm=document.createElement('canvas');cm.width=cw;cm.height=ch;gxs.fog={a,cw,ch,cv,cm,cx:cv.getContext('2d'),mx:cm.getContext('2d'),dirty:true,changed:false,saveT:0,store};return gxs.fog;}
+const fogOff=()=>!gxs||gxs.id==='deimos';
+function fogTick(dt){if(fogOff()||!ship||state!=='play')return;const F=fogGrid();if(!F)return;const R=fogR(),R2=R*R,x0=Math.max(0,Math.floor((ship.x-R)/FOGC)),x1=Math.min(F.cw-1,Math.floor((ship.x+R)/FOGC)),y0=Math.max(0,Math.floor((ship.y-R)/FOGC)),y1=Math.min(F.ch-1,Math.floor((ship.y+R)/FOGC));
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*F.cw+x;if(F.a[i])continue;const dx=(x+.5)*FOGC-ship.x,dy=(y+.5)*FOGC-ship.y;if(dx*dx+dy*dy<R2){F.a[i]=1;F.dirty=F.changed=true;}}
+  F.saveT-=dt;if(F.changed&&F.saveT<=0){F.saveT=2;F.changed=false;let s='';for(let i=0;i<F.a.length;i++)s+=F.a[i]?'1':'0';F.store[gxs.S.id]=s;}}
+function fogPaint(F){const img=F.cx.createImageData(F.cw,F.ch),d=img.data;for(let i=0;i<F.a.length;i++){const o=i*4;d[o]=4;d[o+1]=7;d[o+2]=20;d[o+3]=F.a[i]?0:255;}F.cx.putImageData(img,0,0);for(let i=0;i<F.a.length;i++){const o=i*4;d[o]=34;d[o+1]=44;d[o+2]=66;d[o+3]=F.a[i]?0:210;}F.mx.putImageData(img,0,0);F.dirty=false;}
+{const _f=drawFog;drawFog=function(){_f();if(!(M&&M.gx)||fogOff())return;const F=fogGrid();if(!F)return;if(F.dirty)fogPaint(F);
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.globalAlpha=.9;ctx.drawImage(F.cv,-FOGC/2,-FOGC/2,F.cw*FOGC+FOGC,F.ch*FOGC+FOGC);
+  ctx.globalAlpha=.35;ctx.drawImage(F.cv,-FOGC*1.5,-FOGC*1.5,F.cw*FOGC+FOGC*3,F.ch*FOGC+FOGC*3);ctx.restore();};}
+{const _u=gxUpdate;gxUpdate=function(dt){_u(dt);try{fogTick(dt);}catch(e){console.error(e);}};}
+// minimap: dim the parts you haven't explored
+{const _m=gxMini;gxMini=function(k){_m(k);if(fogOff()||!gxs.fog)return;const F=gxs.fog;mctx.save();mctx.imageSmoothingEnabled=true;if(F.dirty)fogPaint(F);mctx.drawImage(F.cm,0,0,F.cw*FOGC*k,F.ch*FOGC*k);mctx.restore();};}
+{const _s=gxSave;gxSave=function(){if(gx&&gxs&&gxs.fog&&gxs.fog.changed&&!gx._guest){const F=gxs.fog;let s='';for(let i=0;i<F.a.length;i++)s+=F.a[i]?'1':'0';F.store[gxs.S.id]=s;F.changed=false;}return _s.apply(this,arguments);};}
 
 /* ---------- loop ---------- */
 setup(sel);renderHangar();netInit();$('btnMulti').onclick=netOpen;menuOpen('main');
