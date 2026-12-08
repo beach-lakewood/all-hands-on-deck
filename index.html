@@ -3283,8 +3283,8 @@ const GALAXY=[
 const GLINKS=[[0,1],[1,2],[1,3],[0,4],[0,5],[5,6],[0,7],[3,8],[8,9],[2,10],[3,7]];
 // ---------- story chain (unlocks the Jacob Gate) ----------
 const STORY=[
- {id:'s1',at:'anchor',giver:'Cmdr. Okafor',title:'First Patrol',type:'bounty',sector:'ceres',n:3,reward:800,
-  text:'"Red Drift scouts are sniffing around the Ceres Belt. Knock down three raiders and come home. Don\'t scratch my ship."'},
+ {id:'s1',at:'anchor',giver:'Cmdr. Okafor',title:'First Patrol',type:'bounty',sector:'ceres',n:5,reward:1000,
+  text:'"Red Drift scouts are sniffing around the Ceres Belt. Knock down five raiders and come home. Don\'t scratch my ship."'},
  {id:'s2',at:'anchor',giver:'Cmdr. Okafor',title:'Silence at Europa',type:'salvage',sector:'jupiter',item:'datacore',n:3,reward:1500,
   text:'"The Europa array lost three data cores when a relay was hit. They\'re in the wrecks near Jupiter. Recover them and take them to the Europa Listening Post."',turnIn:'jupiter'},
  {id:'s3',at:'jupiter',giver:'Europa Post',title:'Titan Went Dark',type:'salvage',sector:'saturn',item:'blackbox',n:1,reward:3000,
@@ -4195,7 +4195,7 @@ const GBIO={earth:{floor:'#5a5448',floor2:'#4a4a3a',wall:'#7a7266',top:'#9a9284'
   colony:{floor:'#3a4a44',floor2:'#33403b',wall:'#5a6a66',top:'#7a8a86',grass:'#2a4a38',sky:'rgba(5,15,20,.6)',name:'Hollis Prime'},
   mars:{floor:'#7a4a34',floor2:'#6a3e2c',wall:'#8a5a44',top:'#aa7a60',grass:'#5a3020',sky:'rgba(40,10,5,.45)',name:'Mars'},
   deck:{floor:'#2a3038',floor2:'#252a31',wall:'#4a5560',top:'#6a7885',grass:'#2a3038',sky:'rgba(0,0,0,.25)',name:'Ship deck'}};
-function groundStart(opts,onEnd){audInit();const TS=48,CW=46,CH2=32,bio=GBIO[opts.biome]||GBIO.earth,deck=opts.obj==='boarding';
+function groundStart(opts,onEnd){audInit();const TS=48,CW=opts.big?64:46,CH2=opts.big?42:32,bio=GBIO[opts.biome]||GBIO.earth,deck=opts.obj==='boarding'||!!opts.deck;
   const grid=Array.from({length:CH2},(_,y)=>Array.from({length:CW},(_,x)=>(x===0||y===0||x===CW-1||y===CH2-1)?1:0));
   const R=()=>Math.random();
   if(deck){for(let y=1;y<CH2-1;y++)for(let x=1;x<CW-1;x++)if((x%9===0||y%8===0))grid[y][x]=1;for(let y=4;y<CH2;y+=8)for(let x=1;x<CW-1;x++)if(x%9!==0)grid[y][x]=0;for(let x=4;x<CW;x+=9)for(let y=1;y<CH2-1;y++)if(y%8!==0)grid[y][x]=0;
@@ -4231,7 +4231,7 @@ function grUpdate(dt){const g=GR,p=g.p,o=g.opts;g.t+=dt;if(g.msgT>0)g.msgT-=dt;
   let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),iy=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);const il=Math.hypot(ix,iy)||1;
   p.dashCd-=dt;if((keys.ShiftLeft||keys.ShiftRight)&&p.dashCd<=0&&(ix||iy)){p.dash=.18;p.dashCd=1.2;sfx(300,.15,'sine',.04,400);}
   const sp=(p.dash>0?620:210)*dt;p.dash-=dt;grMove(p,ix/il*sp,iy/il*sp,12);
-  p.cd-=dt;if((g.fire||keys.Space)&&p.cd<=0){p.cd=.11;const j=(Math.random()-.5)*.06;g.bul.push({x:p.x+Math.cos(p.a)*18,y:p.y+Math.sin(p.a)*18,vx:Math.cos(p.a+j)*1100,vy:Math.sin(p.a+j)*1100,me:1,life:.9});if(Math.random()<.5)sfx(900,.04,'square',.02,-300);g.fx.push({x:p.x+Math.cos(p.a)*20,y:p.y+Math.sin(p.a)*20,t:.05,k:'flash'});}
+  p.cd-=dt;if((g.fire||keys.Space)&&p.cd<=0&&typeof grFire==='function'){grFire(g,p);}else if((g.fire||keys.Space)&&p.cd<=0){p.cd=.11;const j=(Math.random()-.5)*.06;g.bul.push({x:p.x+Math.cos(p.a)*18,y:p.y+Math.sin(p.a)*18,vx:Math.cos(p.a+j)*1100,vy:Math.sin(p.a+j)*1100,me:1,life:.9});if(Math.random()<.5)sfx(900,.04,'square',.02,-300);g.fx.push({x:p.x+Math.cos(p.a)*20,y:p.y+Math.sin(p.a)*20,t:.05,k:'flash'});}
   p.hit-=dt;p.regen+=dt;if(p.regen>4)p.hp=Math.min(p.hpMax,p.hp+6*dt);
   // bullets
   for(const b of g.bul){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(grSolid(b.x,b.y)){b.life=0;g.fx.push({x:b.x,y:b.y,t:.2,k:'spark'});continue;}
@@ -4304,7 +4304,7 @@ function grDraw(){const g=GR,c=$('gcv'),dpr=Math.min(2,devicePixelRatio||1),w=in
   // HUD
   x.fillStyle='rgba(6,14,17,.85)';x.fillRect(14,14,250,58);x.strokeStyle='#1f4a50';x.strokeRect(14,14,250,58);x.fillStyle='#cfe';x.font='600 13px system-ui,sans-serif';x.textAlign='left';x.fillText('AWAY TEAM · '+(g.opts.place||b.name),24,33);
   x.fillStyle='#300';x.fillRect(24,42,230,10);x.fillStyle=p.hp>35?'#9ade4a':'#ff6a5a';x.fillRect(24,42,230*Math.max(0,p.hp)/p.hpMax,10);x.fillStyle='#9fc8c8';x.font='11px system-ui,sans-serif';x.fillText('Shift: dash · click/Space: fire · hold R: interact',24,66);
-  const o=g.opts,left=g.items.filter(i=>!i.got).length;let obj=o.obj==='retrieve'?(left?`Recover the vault seals: ${o.n-left}/${o.n}`:'Return to the dropship!'):o.obj==='scavenge'?`Crates searched: ${g.items.filter(i=>i.got).length}/${g.items.length} · hold R at the dropship to lift off`:o.obj==='defend'?`Hold the beacon: ${Math.ceil(g.timer)}s`:`Disarm charges: ${g.items.filter(i=>i.got).length}/2 · boarders left: ${g.en.length} · ${Math.ceil(g.timer)}s`;
+  const o=g.opts,left=g.items.filter(i=>!i.got).length;let obj=GOBJ[o.obj]?grObjText(g):o.obj==='retrieve'?(left?`Recover the vault seals: ${o.n-left}/${o.n}`:'Return to the dropship!'):o.obj==='scavenge'?`Crates searched: ${g.items.filter(i=>i.got).length}/${g.items.length} · hold R at the dropship to lift off`:o.obj==='defend'?`Hold the beacon: ${Math.ceil(g.timer)}s`:`Disarm charges: ${g.items.filter(i=>i.got).length}/2 · boarders left: ${g.en.length} · ${Math.ceil(g.timer)}s`;
   x.textAlign='center';x.fillStyle='rgba(6,14,17,.85)';const tw=Math.min(w-40,x.measureText(obj).width+60);x.fillRect(w/2-tw/2,14,tw,32);x.fillStyle='#ffd24a';x.font='700 14px system-ui,sans-serif';x.fillText(obj,w/2,35);
   if(g.msgT>0){x.font='15px system-ui,sans-serif';const mw=Math.min(w-40,x.measureText(g.msg).width+40);x.fillStyle='rgba(6,14,17,.88)';x.fillRect(w/2-mw/2,h-90,mw,36);x.fillStyle='#e6f0ff';x.fillText(g.msg,w/2,h-66);}
   if(g.near&&!g.near.got){x.fillStyle='#9ade4a';x.font='700 14px system-ui,sans-serif';x.fillText('hold R',g.near.x-cam.x,g.near.y-cam.y-34);}
@@ -5502,6 +5502,284 @@ body.touchon #comm{bottom:270px!important}body.touchon #hint{display:none!import
     for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>{b.classList.remove('on');if(k&&keys[k]){keys[k]=false;fire(k,false);if(k==='Space')mouse.down=false;}});});})();
 function touchSync(){const d=$('touchUI');const on=touchWanted()&&state==='play';if(d.hidden===on)d.hidden=!on;document.body.classList.toggle('touchon',on);}
 setInterval(touchSync,400);
+
+/* ===================== UPDATE 12A: boss phases, new ship weapons + upgrades, exploration & secrets ===================== */
+// ---------- BOSS PHASES ----------
+function bossName(e){if(e.capital)return(CAPS[e.capital]||{}).n||'CAPITAL SHIP';if(e.mags)return'MAGS CORROW · THE RED HAND';if(e.wanted)return'WANTED · '+(WANTED.find(w=>w.id===e.wanted)||{}).n;return null;}
+function isBoss(e){return!!(e.capital||e.mags||e.wanted);}
+function bossTick(dt){if(!(M&&M.gx&&gxs&&gx)||gx._guest||NETC()||state!=='play')return;const D=diffOf();
+  for(const e of enemies){if(!e.on||e.dead||!isBoss(e)||e.turretOf)continue;const f=e.hp/e.max;e.ph=e.ph||1;
+    if(e.wanted){if(e.ph===1&&f<.5){e.ph=2;toast(`${(WANTED.find(w=>w.id===e.wanted)||{}).n}: "Boys! A little help here!"`,true);for(let i=0;i<2;i++){const x=mkEnemy({hp:45,dmg:6,rate:1.3,c:{x:e.x,y:e.y}});x.hornet=1;enemies.push(x);}}continue;}
+    if(e.ph===1&&f<.66){e.ph=2;bossShift(e);}else if(e.ph===2&&f<.33){e.ph=3;bossShift(e);}
+    if(e.ph===3){e.burstT=(e.burstT||2)-dt;if(e.burstT<=0){e.burstT=e.mags?2.6:3.4;const n=e.mags?10:14,o=Math.random()*TAU;for(let i=0;i<n;i++){const a=o+i*TAU/n;bolts.push({x:e.x+Math.cos(a)*40,y:e.y+Math.sin(a)*40,vx:Math.cos(a)*380,vy:Math.sin(a)*380,life:2.4,dmg:7*D.dmg,col:e.mags?'#ff6a5a':'#c9a0ff'});}sfx(160,.3,'sawtooth',.05,-60);}}}}
+function bossShift(e){const nm=bossName(e);sfx(110,.8,'sawtooth',.08,-40);boom(e.x,e.y,90,e.mags?'#ff6a5a':'#c9a0ff');
+  if(e.ph===2){if(e.shieldMax)e.shield=Math.max(e.shield,e.shieldMax*.6);for(let i=0;i<3;i++){const x=mkEnemy({hp:50,dmg:7,rate:1.2,c:{x:e.x,y:e.y}});if(CAPS[e.capital]&&CAPS[e.capital].fallen){x.fallen=1;x.fcd=3;}enemies.push(x);}
+    toast(e.mags?'Mags Corrow: "You think that hurt? Shields up, you dogs! Launch everything!"':`${nm}: SHIELDS RESTORED · fighters launching!`,true);}
+  else{if(e.mags){const W2=gxs.S.w;let best={x:e.x,y:e.y},bd=0;for(let k=0;k<20;k++){const x=W2[0]*(.1+Math.random()*.8),y=W2[1]*(.1+Math.random()*.8),d=Math.hypot(x-ship.x,y-ship.y);if(d>bd&&d<3200){bd=d;best={x,y};}}
+      e.x=best.x;e.y=best.y;e.vx=e.vy=0;boom(e.x,e.y,90,'#ff6a5a');toast('Mags Corrow: "Catch me in the rocks, Lantern! Last dance!"',true);gxs.bossFlee={x:e.x,y:e.y,t:12};}
+    else toast(`${nm}: CORE OVERLOAD · it's firing everything!`,true);}}
+// boss health bar
+const _drawPointers20=drawPointers;drawPointers=function(z){_drawPointers20(z);if(!(M&&M.gx&&gxs)||state!=='play')return;const b=enemies.filter(e=>e.on&&!e.dead&&isBoss(e)&&!e.turretOf&&dist(e,ship)<1800).sort((a,c)=>dist(a,ship)-dist(c,ship))[0];if(!b)return;
+  const w=Math.min(520,W*.5),x=W/2-w/2,y=H-118,f=Math.max(0,b.hp/b.max),sf=b.shieldMax?Math.max(0,b.shield/b.shieldMax):0;ctx.save();ctx.fillStyle='rgba(4,10,14,.8)';ctx.fillRect(x-10,y-26,w+20,46);
+  ctx.fillStyle='#ffb0a0';ctx.font=`800 ${Math.round(13*UIZ)}px system-ui,sans-serif`;ctx.textAlign='left';ctx.fillText(bossName(b),x,y-8);if(!b.wanted){ctx.textAlign='right';ctx.fillStyle='#ffd24a';ctx.fillText(`PHASE ${b.ph||1}/3`,x+w,y-8);}
+  ctx.fillStyle='#300';ctx.fillRect(x,y,w,10);ctx.fillStyle=b.ph===3?'#ff4a3a':'#ff7a5a';ctx.fillRect(x,y,w*f,10);if(sf>0){ctx.fillStyle='#4fd8ff';ctx.fillRect(x,y+11,w*sf,4);}
+  if(!b.wanted){ctx.fillStyle='#fff';for(const p of[.66,.33])ctx.fillRect(x+w*p-1,y-2,2,14);}ctx.restore();};
+// ---------- NEW SHIP WEAPONS ----------
+Object.assign(GXMOD,{
+  torp:{t:'W',n:'Homing Torpedo Launcher',o:'Human',c:4200,d:'Fires a homing torpedo every 4 seconds at your target while you hold fire. Big damage, slow to reload.'},
+  beam:{t:'W',n:'Lance Beam',o:'Shining Ones',c:5200,d:'A continuous beam of light while you hold fire. Melts anything it touches, but overheats if you hold it too long.'},
+  emp:{t:'W',n:'EMP Burst Projector',o:'Human',c:3600,d:'Press X: a pulse knocks out the shields of every nearby enemy and stalls their engines for a few seconds. 18-second recharge.'}});
+SOLI('mars').st.mods.push('torp');SOLI('ceres').st.mods.push('emp');SOLI('maw').st.mods.push('beam');SOLI('kessa').st.mods.push('torp');SOLI('kgate').st.mods.push('beam');SOLI('hartyard').st.mods.push('emp');
+const wlv=k=>gx&&gx.wlv&&gx.wlv[k]||1;
+function gunMult(){if(!gx||gx._guest)return 1;const W2=gx.fit.W;if(!W2.length)return 1;return 1+W2.reduce((a,k)=>a+(wlv(k)-1)*.2,0)/W2.length;}
+const _hitEnemy20=hitEnemy;hitEnemy=function(e,n){return _hitEnemy20(e,M&&M.gx?n*gunMult():n);};
+let gxTorps=[],beamHeat=0,beamLock=0,empCd=0,beamOn=null;
+const firing=()=>mouse.down||keys.Space;
+function aimPt(){return seat==='captain'?{x:ship.x+Math.cos(ship.a)*700,y:ship.y+Math.sin(ship.a)*700}:{x:mouse.wx,y:mouse.wy};}
+function weaponTick(dt){beamOn=null;if(!(M&&M.gx&&gx&&gxs)||gx._guest||NETC()||state!=='play')return;const f=fitted(),s=ship;
+  if(f.includes('torp')){gxs.torpT=(gxs.torpT||0)-dt;if(firing()&&gxs.torpT<=0){let tg=seat!=='captain'&&typeof aimTarget==='function'?aimTarget():null;if(!tg){let bd=1100;for(const e of enemies)if(e.on&&!e.dead&&!(e.cloakT>0)){const d=dist(e,s);if(d<bd){bd=d;tg=e;}}}
+    if(tg){gxs.torpT=4;gxTorps.push({x:s.x,y:s.y,a:s.a,v:260,tg,life:5});sfx(180,.4,'sawtooth',.05,200);}}}
+  for(const t of gxTorps){t.life-=dt;if(t.tg&&!t.tg.dead&&t.tg.on){const want=Math.atan2(t.tg.y-t.y,t.tg.x-t.x);t.a+=clamp(angDiff(t.a,want),-3*dt,3*dt);}t.v=Math.min(720,t.v+500*dt);t.x+=Math.cos(t.a)*t.v*dt;t.y+=Math.sin(t.a)*t.v*dt;
+    if(Math.random()<.6)puff(t.x,t.y,-Math.cos(t.a)*60,-Math.sin(t.a)*60,.4,'#ffb070',3);
+    for(const e of enemies)if(e.on&&!e.dead&&Math.hypot(e.x-t.x,e.y-t.y)<26*(e.big||1)){hitEnemy(e,60*diffOf().rw/diffOf().rw);t.life=0;boom(t.x,t.y,50,'#ffb070');sfx(90,.4,'sawtooth',.07,-40);break;}}gxTorps=gxTorps.filter(t=>t.life>0);
+  if(f.includes('beam')){if(beamLock>0)beamLock-=dt;if(firing()&&beamLock<=0){beamHeat+=dt*.38;if(beamHeat>=1){beamLock=2.2;toast('Lance Beam overheated!');}
+      const p=aimPt(),a=Math.atan2(p.y-s.y,p.x-s.x),L=720;let end=L,hit=null;for(const e of enemies){if(!e.on||e.dead||e.cloakT>0)continue;const dx=e.x-s.x,dy=e.y-s.y,along=dx*Math.cos(a)+dy*Math.sin(a);if(along<0||along>end)continue;const off=Math.abs(-dx*Math.sin(a)+dy*Math.cos(a));if(off<20*(e.big||1)){end=along;hit=e;}}
+      if(hit)hitEnemy(hit,48*dt);beamOn={a,L:end};if(Math.random()<.15)sfx(1600+Math.random()*200,.05,'sine',.012);}else beamHeat=Math.max(0,beamHeat-dt*.5);}
+  if(empCd>0)empCd-=dt;for(const e of enemies)if(e.stun>0){e.stun-=dt;e.cd=Math.max(e.cd,.3);if(e.sx!=null){e.x=e.sx;e.y=e.sy;}}else if(e.sx!=null){e.sx=null;}}
+addEventListener('keydown',e=>{if(e.code!=='KeyX'||e.repeat||!(M&&M.gx&&gx&&state==='play')||gx._guest||!fitted().includes('emp'))return;if(empCd>0){toast(`EMP recharging: ${Math.ceil(empCd)}s`);return;}
+  empCd=18;let n=0;for(const q of enemies)if(q.on&&!q.dead&&dist(q,ship)<520&&!q.capital){q.shield=0;q.stun=3*(1+.25*(wlv('emp')-1));q.sx=q.x;q.sy=q.y;n++;}gxs.empFx=.6;sfx(80,.8,'sine',.09,900);toast(n?`EMP! ${n} ship${n>1?'s':''} stunned`:'EMP fired · nothing in range');});
+const _gxDraw20=gxDraw;gxDraw=function(t){_gxDraw20(t);if(!gxs)return;
+  for(const q of gxTorps){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.a);ctx.fillStyle='#d8d0c0';ctx.fillRect(-9,-3,18,6);ctx.fillStyle='#ff5a3a';ctx.fillRect(7,-3,4,6);ctx.restore();}
+  if(beamOn){const s=ship,x2=s.x+Math.cos(beamOn.a)*beamOn.L,y2=s.y+Math.sin(beamOn.a)*beamOn.L;ctx.save();ctx.lineCap='round';ctx.strokeStyle='rgba(255,236,170,.35)';ctx.lineWidth=14;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(x2,y2);ctx.stroke();ctx.strokeStyle='#fffbe8';ctx.lineWidth=4;ctx.stroke();ctx.restore();}
+  if(gxs.empFx>0){gxs.empFx-=.016;const r=(1-gxs.empFx/.6)*520;ctx.strokeStyle=`rgba(120,200,255,${gxs.empFx*1.4})`;ctx.lineWidth=6;ctx.beginPath();ctx.arc(ship.x,ship.y,r,0,TAU);ctx.stroke();}
+  for(const e of enemies)if(e.stun>0&&e.on&&!e.dead){ctx.strokeStyle='rgba(140,210,255,.8)';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<4;i++){const a=t*8+i*1.6;ctx.moveTo(e.x+Math.cos(a)*18,e.y+Math.sin(a)*18);ctx.lineTo(e.x+Math.cos(a+.5)*28,e.y+Math.sin(a+.5)*28);}ctx.stroke();}
+  if(gxs.bossFlee&&gxs.bossFlee.t>0){gxs.bossFlee.t-=.016;}};
+const _hud20=hud;hud=function(){_hud20();if(!(M&&M.gx&&gx&&gxs)||state!=='play'||gx._guest)return;const f=fitted(),bits=[];if(f.includes('beam'))bits.push(beamLock>0?'Beam: OVERHEATED':`Beam heat ${Math.round(beamHeat*100)}%`);if(f.includes('torp'))bits.push(gxs.torpT>0?`Torpedo ${Math.ceil(gxs.torpT)}s`:'Torpedo ready');if(f.includes('emp'))bits.push(empCd>0?`EMP ${Math.ceil(empCd)}s`:'EMP ready (X)');
+  if(bits.length)$('timer').textContent=bits.join(' · ');};
+// weapon upgrades in the Workshop
+const WUPC=[null,null,{p:{alloy:3,circuit:2},c:600},{p:{alloy:4,circuit:3,core:1},c:1500}];
+const _gxWorkHtml20=gxWorkHtml;gxWorkHtml=function(){let h=_gxWorkHtml20();const W2=[...new Set([...gx.fit.W,...gx.inv.filter(k=>GXMOD[k]&&GXMOD[k].t==='W')])];if(!W2.length)return h;const c=k=>gx.cargo[k]||0;
+  h+=`<div class="gxh" style="font-size:14px;margin:12px 0 6px">Weapon upgrades (each level +20% damage)</div>`+W2.map(k=>{const l=wlv(k),U=WUPC[l+1];const ok=U&&Object.entries(U.p).every(([q,n])=>c(q)>=n)&&gx.cr>=U.c;
+    return`<div class="gxrow" style="justify-content:space-between;margin-bottom:6px;gap:8px"><span>${esc(GXMOD[k].n)} <b style="color:#ffd24a">${'★'.repeat(l)}${'☆'.repeat(3-l)}</b></span>${U?`<button class="gxb" data-g="wup" data-k="${k}" ${ok?'':'disabled'} title="${Object.entries(U.p).map(([q,n])=>n+' '+GOODS[q].n).join(', ')} + ₡${U.c}">Level ${l+1}: ${Object.entries(U.p).map(([q,n])=>n+' '+q).join(', ')} + ₡${U.c}</button>`:'<span class="gxk">Max level</span>'}</div>`;}).join('');return h;};
+$('ovGx').addEventListener('click',e=>{const b=e.target.closest('[data-g="wup"]');if(!b||b.disabled)return;e.stopImmediatePropagation();const k=b.dataset.k,l=wlv(k),U=WUPC[l+1];if(!U)return;for(const[q,n]of Object.entries(U.p)){gx.cargo[q]-=n;if(gx.cargo[q]<=0)delete gx.cargo[q];}gx.cr-=U.c;gx.wlv=gx.wlv||{};gx.wlv[k]=l+1;
+  toast(`${GXMOD[k].n} upgraded to level ${l+1}!`);sfx(660,.3,'triangle',.07,330);gxAch('wupgrade');gxSave();gxRenderDock();},true);
+// ---------- EXPLORATION & SECRETS ----------
+const HIDDEN=[{id:'shelf',sys:'sol',flag:'shelf',from:'saturn',n:'The Quiet Shelf',body:'Kuiper Shelf',mx:.93,my:.88,w:[6200,4400],rocks:46,ore:['ice','plat'],oreN:22,wrecks:10,pir:.5,danger:2,col:'#9fe8ff',jp:[[600,600]],planet:{c:['#cfeaff','#1a2a3a'],r:1500,x:6600,y:5000},lore:'An empty shelf of ice beyond Saturn, where the first Remnant ships hid during the Erasure. Nobody comes here. That was the point.'},
+  {id:'kcache',sys:'hollis',flag:'kcache',from:'kade',n:'Kade\'s Cache',body:'Kade\'s Cache',mx:.08,my:.14,w:[5600,4000],rocks:30,ore:['plat'],oreN:14,wrecks:8,pir:.8,fallen:1,danger:3,col:'#ffd27a',jp:[[5000,3400]],planet:{c:['#ffd27a','#3a2a10'],r:1200,x:-400,y:-300},lore:'Captain Kade hid his last supplies here before the Last Stand. The Fallen have been looking for it ever since.'}];
+const DERELICT={ceres:'Mercy Station',saturn:'the relay ship Patience',drift:'the old Drift Platform',choir:'the colony ark Silent Song',shelf:'the Remnant ark Hidden Light',kcache:'Kade\'s supply tender'};
+function secretApply(){for(const H of HIDDEN){const arr=H.sys==='sol'?SOL:HOLLIS,i=arr.findIndex(s=>s.id===H.id),on=!!(gx&&gx.flags&&gx.flags[H.flag]);if(on&&i<0)arr.push(H);if(!on&&i>=0)arr.splice(i,1);}}
+const _baseApply20=baseApply;baseApply=function(){_baseApply20();secretApply();};
+const _gxPost20=gxPost;gxPost=function(S){_gxPost20(S);if(!gxs)return;let h=7;for(const c of S.id)h=h*31+c.charCodeAt(0)>>>0;const R=rng(h),W2=S.w,sec=[];
+  const nC=S.id==='shelf'||S.id==='kcache'?5:2;for(let i=0;i<nC;i++){let p=null;for(let k=0;k<40;k++){const x=W2[0]*(.1+R()*.8),y=W2[1]*(.1+R()*.8);if((!gxs.st||Math.hypot(gxs.st.x-x,gxs.st.y-y)>900)&&gxs.jp.every(j=>Math.hypot(j.x-x,j.y-y)>500)&&!rocks.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+50)){p={x,y};break;}}if(p)sec.push({k:'cache',i,x:p.x,y:p.y,key:`${S.id}:c${i}`});}
+  if(DERELICT[S.id]){const x=W2[0]*(.2+R()*.6),y=W2[1]*(.2+R()*.6);sec.push({k:'derelict',i:9,x,y,key:`${S.id}:d`,n:DERELICT[S.id],a:R()*TAU});}
+  gxs.sec=sec;gxs.scanT=0;gxs.secHold=0;};
+const found=k=>!!(gx&&gx.found&&gx.found[k]);const revealed=s=>found(s.key)||(gxs&&gxs.rev&&gxs.rev[s.key])||s.k==='derelict';
+function scanPing(){if(!(M&&M.gx&&gx&&gxs)||state!=='play')return;if(gxs.scanT>0){toast(`Scanner recharging: ${Math.ceil(gxs.scanT)}s`);return;}gxs.scanT=8;gxs.scanFx=1;gxs.rev=gxs.rev||{};sfx(1200,.6,'sine',.05,-800);
+  let n=0;for(const s of gxs.sec)if(!found(s.key)&&dist(ship,s)<2600&&!gxs.rev[s.key]){gxs.rev[s.key]=1;n++;}
+  const H=HIDDEN.find(H=>H.from===gxs.S.id&&!gx.flags[H.flag]);if(H&&!gx._guest){gx.flags[H.flag]=1;secretApply();gxAch('hidden');gxSave();setTimeout(()=>gxModal('A signal in the static',`The scanner picks up an old Remnant beacon, still whispering coordinates after all these years.<br><br><b>New sector on your map: ${esc(H.n)}</b><br><br>${esc(H.lore)}`,'Mark it'),500);}
+  toast(n?`Scanner: ${n} hidden signal${n>1?'s':''} found nearby!`:'Scanner: nothing hidden nearby.');}
+addEventListener('keydown',e=>{if(e.code==='KeyP'&&!e.repeat)scanPing();});
+const CACHE_LOOT=[()=>{const c=400+(Math.random()*800|0);gx.cr+=c;return`₡${c} in old coin`;},()=>{const q=addCargo('alloy',2)+addCargo('circuit',2);return q?'a crate of spare parts':'parts (no cargo room!)';},()=>addCargo('core',1)?'a sealed power core':'a power core (no cargo room!)',
+  ()=>{const pool=['plate2','aegis','thr2','rail','triad','torp','emp'];const k=pool[Math.random()*pool.length|0];gx.inv.push(k);return`a ${GXMOD[k].n} (in storage)`;},()=>{const c=200+(Math.random()*300|0);gx.cr+=c;gxShadow(-4);return`a hand-copied psalm and ₡${c}`;}];
+function secretTick(dt){if(!(M&&M.gx&&gx&&gxs&&gxs.sec)||gx._guest||NETC()||state!=='play')return;if(gxs.scanT>0)gxs.scanT-=dt;if(gxs.scanFx>0)gxs.scanFx-=dt*.6;
+  const near=gxs.sec.find(s=>!found(s.key)&&revealed(s)&&dist(ship,s)<(s.k==='derelict'?220:130));gxs.secNear=near||null;
+  if(near&&gxKey('R')){gxs.secHold+=dt;const need=near.k==='derelict'?2:1.6;if(gxs.secHold>=need){gxs.secHold=0;gx.found=gx.found||{};
+      if(near.k==='cache'){gx.found[near.key]=1;const what=CACHE_LOOT[Math.random()*CACHE_LOOT.length|0]();toast(`Hidden cache opened: ${what}!`);sfx(880,.3,'triangle',.07,440);gxXP(30);gxAch('cache');gxSave();}
+      else{gx.found[near.key]=1;gx.missiles=ship.missiles;gx.hull=ship.hull;gxSave();groundStart({biome:'deck',deck:true,obj:'scavenge',n:4,title:`Boarding ${near.n}`,place:near.n},(ok,loot)=>{if(loot)for(const k in loot)addCargo(k,loot[k]);if(ok){gxXP(60);const c=500+(Math.random()*700|0);gx.cr+=c;toast(`Derelict cleared: +₡${c}`);gxAch('derelict');}gxSave();});}}}
+  else if(!gxKey('R'))gxs.secHold=0;}
+const _gxDraw20b=gxDraw;gxDraw=function(t){_gxDraw20b(t);if(!gxs||!gxs.sec)return;
+  if(gxs.scanFx>0){const r=(1-gxs.scanFx)*2600;ctx.strokeStyle=`rgba(127,233,255,${gxs.scanFx*.6})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(ship.x,ship.y,r,0,TAU);ctx.stroke();}
+  for(const s of gxs.sec){if(found(s.key)||!revealed(s))continue;const p=.5+.5*Math.sin(t*3+s.i);
+    if(s.k==='cache'){ctx.strokeStyle=`rgba(127,233,255,${.4+p*.5})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(s.x,s.y,22+p*8,0,TAU);ctx.stroke();ctx.fillStyle='#4a5a62';ctx.fillRect(s.x-10,s.y-8,20,16);ctx.fillStyle='#7fe9ff';ctx.fillRect(s.x-10,s.y-2,20,3);
+      ctx.fillStyle='#bff4ff';ctx.font=`700 ${Math.round(12*UIZ)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.fillText(dist(ship,s)<130?'hold R to open':'Hidden cache',s.x,s.y-36);}
+    else{ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.a+t*.02);ctx.fillStyle='#3a3e44';ctx.fillRect(-70,-18,140,36);ctx.fillRect(-18,-60,36,120);ctx.fillStyle='#22262a';for(let i=-2;i<=2;i++)ctx.fillRect(i*26-6,-6,12,12);ctx.fillStyle=`rgba(255,120,80,${.3+p*.4})`;ctx.fillRect(-4,-56,8,8);ctx.restore();
+      ctx.fillStyle='#ffc8a0';ctx.font=`700 ${Math.round(13*UIZ)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.fillText(dist(ship,s)<220?`hold R to board ${s.n}`:`Derelict: ${s.n}`,s.x,s.y-80);}}};
+const _gxTargets20=gxTargets;gxTargets=function(){const t=_gxTargets20();if(gxs&&gxs.sec)for(const s of gxs.sec)if(!found(s.key)&&revealed(s))t.push({x:s.x,y:s.y,l:s.k==='cache'?'Hidden cache':'Derelict: '+s.n});return t;};
+function explorePct(sys){const L=SYS(sys);let tot=0,got=0;for(const S of L){tot++;if((gx.visits||{})[S.id]||gx.at===S.id)got++;const nC=S.id==='shelf'||S.id==='kcache'?5:2;tot+=nC;for(let i=0;i<nC;i++)if(found(`${S.id}:c${i}`))got++;if(DERELICT[S.id]){tot++;if(found(`${S.id}:d`))got++;}}return Math.round(got/tot*100);}
+const _gxRenderMap20=gxRenderMap;gxRenderMap=function(){_gxRenderMap20();if(!gx)return;const el=[...$('ovMap').querySelectorAll('*')].find(n=>n.children.length===0&&/SYSTEM$/.test(n.textContent.trim()));if(el)el.textContent=el.textContent.trim()+` · ${explorePct(gxSysOf(curSec()))}% explored`;};
+const _update20=update;update=function(dt){_update20(dt);bossTick(dt);weaponTick(dt);secretTick(dt);};
+Object.assign(ACH,{wupgrade:{n:'Gunsmith',d:'Upgrade a weapon.'},hidden:{n:'Off the Map',d:'Find a hidden sector.'},cache:{n:'Treasure Hunter',d:'Open a hidden cache.'},derelict:{n:'Boarding Party',d:'Clear a derelict.'}});
+Object.assign(GUIDE,{scanner:{t:'Scanner',d:'Press P to ping your scanner (8-second recharge). It reveals hidden caches nearby, and in some sectors it picks up signals that put whole new sectors on your map. Each system shows how much of it you have explored.'},
+  bossg:{t:'Boss phases',d:'Big enemies fight in phases. At two-thirds health they bring their shields back and call for help; at one-third they go all out. Watch the bar at the bottom of the screen.'},
+  weapons:{t:'Special weapons',d:'Torpedoes home in on your target, the Lance Beam burns while you hold fire (watch the heat), and the EMP (press X) stuns nearby ships. Upgrade any weapon to level 3 in the Workshop.'}});
+const _guideCheck20=guideCheck;guideCheck=function(){_guideCheck20();if(!gx||!guideKnown('main'))return;if(state==='play'&&gxs){if((gx.story||0)>=1)guideShow('scanner');if(enemies.some(e=>e.on&&!e.dead&&isBoss(e)&&!e.wanted))guideShow('bossg');}if(fitted().some(k=>['torp','beam','emp'].includes(k)))guideShow('weapons');};
+ACTIONS.push(['KeyP','Scanner ping'],['KeyX','EMP burst']);
+
+/* ===================== UPDATE 12B: ground missions, ship deck & crew talks, station life, achievement rewards, steadier bounties ===================== */
+// ---------- bounties: raiders keep coming while you hunt ----------
+function bountyTick(dt){if(!(M&&M.gx&&gx&&gxs)||gx._guest||NETC()||state!=='play'||gxs.arena)return;const m=gx.missions.find(q=>q.type==='bounty'&&!q.done&&q.sector===gxs.id&&(q.have||0)<q.n);if(!m)return;
+  const s=ship,alive=enemies.filter(e=>e.on&&!e.dead&&!e.fallen&&!e.capital).length,safe=gxs.st&&dist(s,gxs.st)<900;gxs.bnT=(gxs.bnT==null?5:gxs.bnT)-dt;
+  if(alive<2&&!safe&&gxs.bnT<=0){gxs.bnT=7+Math.random()*4;const D=gxs.S.danger||0,ang=Math.random()*TAU,n=2+(Math.random()<.4?1:0);for(let i=0;i<n;i++)enemies.push(mkEnemy({hp:D>=2?70:40,dmg:D>=2?10:7,rate:D>=2?1.1:1.35,ang}));
+    if(Math.random()<.5)toast(['Raider: "There\'s the Viatores ship! Get it!"','Raider: "Drift take you!"','Scanner: more raiders inbound','Raider: "That\'s the one hunting us!"'][Math.random()*4|0]);}}
+// ---------- GROUND: bigger maps, new objectives, weapons on foot, a rover ----------
+const GOBJ={rescue:{t:'Rescue',intro:'Find the hostages (hold R to free them). They follow you. Bring everyone back to the dropship.'},sabotage:{t:'Sabotage',intro:'Plant charges at the 3 marked targets (hold R), then get back to the dropship before they blow.'},escort:{t:'Escort',intro:'Dr. Imre Sato is with you. Lead him to the 3 survey points and keep him alive, then back to the dropship.'}};
+const GWPN={rifle:{n:'Rifle',cd:.11},shotgun:{n:'Scattergun',cd:.55},plasma:{n:'Plasma caster',cd:.75}};
+function grObjText(g){const o=g.opts,x=g.x2||[];if(o.obj==='rescue'){const f=x.filter(h=>h.freed).length;return f<x.length?`Hostages freed: ${f}/${x.length} · hold R next to them`:'Bring everyone back to the dropship!';}
+  if(o.obj==='sabotage'){const d=x.filter(q=>q.done).length;return d<x.length?`Charges planted: ${d}/${x.length}`:`RUN to the dropship! ${Math.max(0,Math.ceil(g.timer))}s`;}
+  if(o.obj==='escort'){const d=x.filter(q=>q.done).length;return d<x.length?`Survey points: ${d}/${x.length} · Dr. Sato ${Math.max(0,Math.round((g.sci?g.sci.hp:0)/80*100))}%`:'Get Dr. Sato back to the dropship!';}return'';}
+function grFire(g,p){const W2=g.inRover?'rover':g.wpn||'rifle',mk=(a,sp,life,extra)=>g.bul.push(Object.assign({x:p.x+Math.cos(p.a)*18,y:p.y+Math.sin(p.a)*18,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,me:1,life},extra||{}));
+  if(W2==='rover'){p.cd=.09;for(const o of[-.08,.08])mk(p.a+o,1300,.8);sfx(700,.04,'square',.02,-200);}
+  else if(W2==='shotgun'){p.cd=GWPN.shotgun.cd;for(let i=0;i<7;i++)mk(p.a+(Math.random()-.5)*.42,950,.32);sfx(200,.15,'sawtooth',.05,-80);}
+  else if(W2==='plasma'){p.cd=GWPN.plasma.cd;mk(p.a,620,1.3,{pl:1,hitS:new Set()});sfx(400,.3,'sine',.06,-200);}
+  else{p.cd=GWPN.rifle.cd;mk(p.a+(Math.random()-.5)*.06,1100,.9);if(Math.random()<.5)sfx(900,.04,'square',.02,-300);}
+  g.fx.push({x:p.x+Math.cos(p.a)*20,y:p.y+Math.sin(p.a)*20,t:.05,k:'flash'});}
+const _groundStart21=groundStart;groundStart=function(opts,cb){opts=Object.assign({},opts);const nob=GOBJ[opts.obj];if(nob||opts.obj==='scavenge')opts.big=true;_groundStart21(opts,cb);const g=GR;if(!g)return;g.wpn='rifle';
+  const R=rng((opts.seed||1)+99),TS=g.TS,free=()=>{for(let k=0;k<400;k++){const x=2+(R()*(g.CW-4)|0),y=2+(R()*(g.CH-4)|0);if(!g.grid[y][x]&&Math.hypot(x*TS-g.start.x,y*TS-g.start.y)>800)return{x:x*TS+TS/2,y:y*TS+TS/2};}return{x:g.CW*TS/2,y:g.CH*TS/2};};
+  if(!g.deck){g.rover={x:g.start.x+110,y:g.start.y-10,a:0,hp:220};for(let y=Math.floor(g.rover.y/TS)-1;y<=Math.floor(g.rover.y/TS)+1;y++)for(let x=Math.floor(g.rover.x/TS)-1;x<=Math.floor(g.rover.x/TS)+1;x++)if(g.grid[y]&&x>0&&y>0&&x<g.CW-1&&y<g.CH-1)g.grid[y][x]=0;}
+  if(nob){g.x2=[];const n=opts.n||3;if(opts.obj==='rescue')for(let i=0;i<n;i++)g.x2.push({k:'hostage',...free(),freed:false,hold:0});
+    if(opts.obj==='sabotage')for(let i=0;i<3;i++)g.x2.push({k:'target',...free(),done:false,hold:0});
+    if(opts.obj==='escort'){for(let i=0;i<3;i++)g.x2.push({k:'survey',...free(),done:false,prog:0});g.sci={x:g.start.x+30,y:g.start.y,hp:80,hit:0};}
+    g.timer=0;grToast(`${opts.title} · ${opts.place||g.bio.name}. ${nob.intro}`,6);}
+  setTimeout(()=>grToast('Keys 1-3 switch weapons (Rifle, Scattergun, Plasma)'+(g.rover?' · F near the rover to drive it':''),4),6500);};
+addEventListener('keydown',e=>{if(!GR||GR.mirror||state!=='ground'||e.repeat)return;const w={Digit1:'rifle',Digit2:'shotgun',Digit3:'plasma'}[e.code];if(w&&!GR.inRover){GR.wpn=w;grToast(GWPN[w].n,1.2);sfx(500,.08,'square',.03);}
+  if(e.code==='KeyF'&&GR.rover){const g=GR,p=g.p;if(g.inRover){g.inRover=false;p.x=g.rover.x;p.y=g.rover.y+30;grToast('You hop out of the rover',1.5);}else if(Math.hypot(g.rover.x-p.x,g.rover.y-p.y)<80&&g.rover.hp>0){g.inRover=true;grToast('Rover: WASD drive · mouse aims the twin gun · F to hop out',3);sfx(120,.5,'sawtooth',.05,80);}}});
+function grExtra(dt){const g=GR;if(!g||g.mirror||g.done)return;const p=g.p,o=g.opts;
+  // plasma bolts pierce and hit hard
+  for(const b of g.bul)if(b.pl&&b.life>0)for(const e of g.en)if(e.hp>0&&!b.hitS.has(e)&&Math.hypot(e.x-b.x,e.y-b.y)<26){b.hitS.add(e);e.hp-=30;e.hit=.15;g.fx.push({x:e.x,y:e.y,t:.25,k:'flash'});}
+  // rover
+  const r=g.rover;if(r&&g.inRover){let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),iy=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);const l=Math.hypot(ix,iy)||1;if(ix||iy){grMove(p,ix/l*300*dt,iy/l*300*dt,18);r.a=Math.atan2(iy,ix);}
+    if(g._php!=null&&p.hp<g._php){const lost=g._php-p.hp;p.hp+=lost*.7;r.hp-=lost*.7;if(r.hp<=0){g.inRover=false;r.hp=0;g.fx.push({x:r.x,y:r.y,t:.5,k:'blood',c:'#ff8a3a'});grToast('The rover is wrecked! On foot again.',2.5);}}
+    r.x=p.x;r.y=p.y;if(ix||iy)for(const e of g.en)if(e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<34){e.hp-=60*dt;e.hit=.1;}}g._php=p.hp;
+  if(!g.x2)return;const atShip=g.atShip,hold=keys.KeyR;
+  if(o.obj==='rescue'){for(const h of g.x2){if(!h.freed&&Math.hypot(h.x-p.x,h.y-p.y)<60){if(hold){h.hold+=dt;if(h.hold>=1){h.freed=true;grToast('Hostage freed! "Thank God you came!"',2.5);sfx(660,.2,'triangle',.05);}}else h.hold=Math.max(0,h.hold-dt);}
+      if(h.freed){const d=Math.hypot(p.x-h.x,p.y-h.y);if(d>50){grMove(h,(p.x-h.x)/d*190*dt,(p.y-h.y)/d*190*dt,10);}}}
+    if(g.x2.every(h=>h.freed)&&atShip&&g.x2.every(h=>Math.hypot(h.x-g.start.x,h.y-g.start.y)<200)){g.loot.salvage=(g.loot.salvage||0)+2;grEnd(true);}}
+  if(o.obj==='sabotage'){for(const t of g.x2)if(!t.done&&Math.hypot(t.x-p.x,t.y-p.y)<60){if(hold){t.hold+=dt;if(t.hold>=1.5){t.done=true;const left=g.x2.filter(q=>!q.done).length;grToast(left?`Charge planted. ${left} to go.`:'All charges set! 40 seconds. RUN for the dropship!',3);if(!left)g.timer=40;sfx(440,.2,'square',.05);}}else t.hold=Math.max(0,t.hold-dt);}
+    if(g.x2.every(t=>t.done)){if(atShip){g.loot.salvage=(g.loot.salvage||0)+3;grEnd(true);}else if(g.timer<=0){grToast('The charges blew while you were still inside!',3);grEnd(false);}}}
+  if(o.obj==='escort'){const s=g.sci;s.hit-=dt;const d=Math.hypot(p.x-s.x,p.y-s.y);if(d>60)grMove(s,(p.x-s.x)/d*180*dt,(p.y-s.y)/d*180*dt,10);
+    for(const b of g.bul)if(!b.me&&b.life>0&&Math.hypot(b.x-s.x,b.y-s.y)<12){s.hp-=b.dmg||7;s.hit=.2;b.life=0;}
+    for(const e of g.en)if(e.hp>0&&Math.random()<dt*.5&&Math.hypot(e.x-s.x,e.y-s.y)<420){const a=Math.atan2(s.y-e.y,s.x-e.x);g.bul.push({x:e.x,y:e.y,vx:Math.cos(a)*560,vy:Math.sin(a)*560,life:1.2,dmg:6,col:'#ff8a5a'});}
+    if(s.hp<=0){grToast('Dr. Sato is down! Mission failed.',3);grEnd(false);return;}
+    for(const v of g.x2)if(!v.done&&Math.hypot(v.x-s.x,v.y-s.y)<80){v.prog+=dt;if(v.prog>=3){v.done=true;const left=g.x2.filter(q=>!q.done).length;grToast(left?`Dr. Sato: "Got it! ${left} more."`:'Dr. Sato: "That\'s everything. Get me home!"',2.5);}}
+    if(g.x2.every(v=>v.done)&&atShip&&Math.hypot(s.x-g.start.x,s.y-g.start.y)<160){g.loot.relic=(g.loot.relic||0)+1;grEnd(true);}}}
+const _grUpdate21=grUpdate;grUpdate=function(dt){_grUpdate21(dt);grExtra(dt);};
+const _grDrawAllies21=grDrawAllies;grDrawAllies=function(x,g){const r=g.rover;if(r&&r.hp>0){x.save();x.translate(r.x,r.y);x.rotate(r.a||0);x.fillStyle='#2a2a2a';for(const[wx,wy]of[[-16,-16],[12,-16],[-16,12],[12,12]])x.fillRect(wx,wy,10,6);x.fillStyle='#8a7a5a';x.fillRect(-22,-13,44,26);x.fillStyle='#6a5a3a';x.fillRect(-8,-9,20,18);x.restore();
+    x.save();x.translate(r.x,r.y);x.rotate(g.inRover?g.p.a:(r.a||0));x.fillStyle='#3a3a3a';x.fillRect(0,-3,26,6);x.restore();if(!g.inRover&&Math.hypot(r.x-g.p.x,r.y-g.p.y)<90){x.fillStyle='#ffd24a';x.font='700 12px system-ui,sans-serif';x.textAlign='center';x.fillText('F: drive',r.x,r.y-28);}}
+  _grDrawAllies21(x,g);
+  for(const q of g.x2||[]){if(q.k==='hostage'){x.fillStyle=q.freed?'#9ade4a':'#e8d0a0';x.beginPath();x.arc(q.x,q.y,9,0,TAU);x.fill();x.fillStyle='#5a4a3a';x.fillRect(q.x-6,q.y+7,12,10);if(!q.freed){x.fillStyle='#fff';x.font='700 12px system-ui,sans-serif';x.textAlign='center';x.fillText(q.hold>0?`${Math.round(q.hold*100)}%`:'HOSTAGE · hold R',q.x,q.y-16);}}
+    if(q.k==='target'){x.strokeStyle=q.done?'#ff4a3a':'#ffd24a';x.lineWidth=3;x.strokeRect(q.x-16,q.y-16,32,32);x.fillStyle=q.done?`rgba(255,70,50,${.5+.5*Math.sin(g.t*10)})`:'#6a5a3a';x.fillRect(q.x-10,q.y-10,20,20);if(!q.done){x.fillStyle='#ffd24a';x.font='700 12px system-ui,sans-serif';x.textAlign='center';x.fillText('TARGET · hold R',q.x,q.y-22);}}
+    if(q.k==='survey'){x.strokeStyle=q.done?'#9ade4a':'#7fe9ff';x.lineWidth=2;x.beginPath();x.arc(q.x,q.y,26,0,TAU);x.stroke();if(!q.done&&q.prog>0){x.beginPath();x.arc(q.x,q.y,30,-Math.PI/2,-Math.PI/2+TAU*q.prog/3);x.stroke();}x.fillStyle=q.done?'#9ade4a':'#bff4ff';x.font='700 12px system-ui,sans-serif';x.textAlign='center';x.fillText(q.done?'Surveyed':'Survey point',q.x,q.y-34);}}
+  if(g.sci){const s=g.sci;x.fillStyle=s.hit>0?'#fff':'#f2f2f2';x.beginPath();x.arc(s.x,s.y,10,0,TAU);x.fill();x.fillStyle='#4a7aa8';x.fillRect(s.x-7,s.y+8,14,10);x.fillStyle='#9ade4a';x.font='700 12px system-ui,sans-serif';x.textAlign='center';x.fillText('Dr. Sato',s.x,s.y-28);x.fillStyle='#300';x.fillRect(s.x-18,s.y-22,36,4);x.fillStyle='#9ade4a';x.fillRect(s.x-18,s.y-22,36*Math.max(0,s.hp)/80,4);}};
+const _grDraw21=grDraw;grDraw=function(){_grDraw21();const g=GR;if(!g)return;const c=$('gcv'),x=c.getContext('2d'),sc=c.width/innerWidth;x.save();x.setTransform(sc,0,0,sc,0,0);x.font=`700 ${Math.round(14*UIZ)}px system-ui,sans-serif`;x.textAlign='center';x.fillStyle='rgba(4,10,14,.75)';const t=g.inRover?`ROVER · armor ${Math.round(g.rover.hp)}`:`[1] Rifle  [2] Scattergun  [3] Plasma · ${GWPN[g.wpn||'rifle'].n}`;const w=x.measureText(t).width;x.fillRect(innerWidth/2-w/2-10,innerHeight-44,w+20,26);x.fillStyle='#ffe9a0';x.fillText(t,innerWidth/2,innerHeight-26);
+  if(g.x2&&g.opts.obj==='sabotage'&&g.x2.every(q=>q.done)){x.fillStyle='#ff5a4a';x.font=`800 ${Math.round(26*UIZ)}px system-ui,sans-serif`;x.fillText(`CHARGES BLOW IN ${Math.max(0,Math.ceil(g.timer))}`,innerWidth/2,120);}x.restore();};
+// side quests can roll the new ground objectives
+const _gxGenOffers21=gxGenOffers;gxGenOffers=function(id){const out=_gxGenOffers21(id);for(const m of out)if(m.type==='ground'&&!m.story&&!m.chain&&!m.objRolled){m.objRolled=1;const r=Math.random();
+  if(r<.25){m.obj='rescue';m.n=3;m.title='Hostage rescue';m.text='Raiders grabbed three miners and are holding them on the surface. Land, free them, and bring them home.';m.reward=Math.round((m.reward||2000)*1.2);}
+  else if(r<.5){m.obj='sabotage';m.title='Sabotage the raider depot';m.text='The Drift keeps a fuel depot on the surface. Plant charges on three targets and get out before it goes up.';m.reward=Math.round((m.reward||2000)*1.2);}
+  else if(r<.75){m.obj='escort';m.title='Escort the surveyor';m.text='Dr. Imre Sato needs readings from three survey points on the surface. Keep him breathing.';m.reward=Math.round((m.reward||2000)*1.25);}}return out;};
+// ---------- SHIP DECK + CREW TALKS ----------
+const TALK={duarte:[['"Captain! You know what the best part of a firefight is? The hymn after. Sing with me sometime."',['Maybe once we\'re out of range.','Only if you stay on key.']],['"My father flew a turret on the old Steadfast. He said: shoot straight, pray straighter. I do the shooting. You do the praying."',['Deal.','We\'ll both do both.']],['"I lost a friend at Ceres, years back. Raiders. I still owe them for that one."',['Want to talk about it?','We\'ll find them.']],['"There\'s a Drift crew at Ceres. The same ones. Help me settle it, Captain? Not for revenge. For the families on that route."',['Let\'s go.','I\'m with you.']],['"Whatever happens out here, I\'m glad it\'s your ship."',['So am I.','Off-key and all.']]],
+  mbeki:[['"Rust and grace, Captain. Both creep in where you aren\'t looking."',['Which do I have more of?','I\'ll keep an eye out.']],['"I was a bishop once. Then the Erasure came, and I was a mechanic. Turns out God needed both."',['Do you miss it?','Good mechanics are rarer.']],['"My sister is still on Europa. We haven\'t spoken since I took this collar back up."',['Write to her.','Maybe it\'s time.']],['"I wrote her a letter. I can\'t make myself send it. Would you carry it to Europa Post for me?"',['Of course, Father.','Give it here.']],['"She wrote back. Three pages. She signed it \'your sister\'. That\'s all I wanted."',['God is good.','I\'m glad, Father.']]],
+  varga:[['"You fly like a cadet. That\'s not an insult. Cadets are still learning. Veterans stop."',['Teach me, then.','Noted, Lieutenant.']],['"Concord grounded me after a training accident. The Viatores didn\'t ask questions. I owe you all for that."',['What happened?','Their loss.']],['"My student\'s flight recorder is still out there, off Mars. I need to hear what happened."',['We\'ll find it.','That\'s a heavy thing to carry.']],['"The recorder\'s in the wrecks near Phobos. Help me bring it back, Captain?"',['Let\'s fly.','Right away.']],['"It wasn\'t my fault. I listened to it twelve times. I can breathe again."',['You were never alone in it.','Welcome back, Lieutenant.']]],
+  okoro:[['"Do you ever listen to the static between stars? It sounds like breathing."',['That\'s unsettling.','Tell me more.']],['"On Europa I heard voices in the ice. Old Remnant broadcasts, still looping. Somebody should answer them."',['Maybe we should.','After two hundred years?']],['"There\'s one signal I could never trace. A colony that keeps asking for news. I want to bring them some."',['Where?','I\'ll help.']],['"Take this data packet to Ceres Exchange. The relay there can finally answer them."',['On our way.','Consider it delivered.']],['"They answered back, Captain. They\'re singing. Two hundred years, and they\'re still singing."',['Then we keep listening.','That\'s beautiful.']]]};
+const CATLINES=['Biscuit, the ship\'s cat, blinks at you slowly. This is a great honour.','Biscuit is asleep on the warm engine housing. Do not disturb.','Biscuit brings you a bolt. You did not want a bolt.','Biscuit purrs like a reactor at idle.'];
+Object.assign(GOODS,{vargarec:{n:'Training flight recorder',p:0,mission:1},letter:{n:'Mbeki\'s letter',p:0,mission:1},packet:{n:'Okoro\'s data packet',p:0,mission:1}});
+const PQ={duarte:{type:'bounty',sector:'ceres',n:5,reward:1800,title:'Old Debts',text:'Rafe Duarte wants the Drift crew that killed his friend off the Ceres route. Destroy 5 raiders there.'},
+  mbeki:{type:'deliver',to:'jupiter',reward:1200,title:'A Letter Home',text:'Carry Father Mbeki\'s letter to his sister at Europa Post.',cargo:'letter'},
+  varga:{type:'salvage',sector:'mars',item:'vargarec',n:1,reward:1600,title:'The Recorder',text:'Find Lt. Varga\'s student\'s flight recorder in the wrecks near Phobos, and bring it to Phobos Yards.'},
+  okoro:{type:'deliver',to:'ceres',reward:1400,title:'News for the Singers',text:'Carry Amara Okoro\'s data packet to the relay at Ceres Exchange.',cargo:'packet'}};
+const aff=k=>gx.crewm&&gx.crewm.aff&&gx.crewm.aff[k]||0;
+let DW=null;
+function deckOpen(){if(!gx||gx._guest)return;gx.crewm=gx.crewm||{hired:[],xp:{}};gx.crewm.aff=gx.crewm.aff||{};let d=$('deckWalk');if(!d){d=document.createElement('div');d.id='deckWalk';d.innerHTML='<canvas></canvas><div class="dwui"></div>';document.body.appendChild(d);
+    const st=document.createElement('style');st.textContent=`#deckWalk{position:fixed;inset:0;z-index:36;background:#05090c}#deckWalk[hidden]{display:none}#deckWalk canvas{position:absolute;inset:0;width:100%;height:100%}#deckWalk .dwui{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:min(720px,92vw);zoom:var(--uiz,1)}
+#deckWalk .dlg{background:linear-gradient(180deg,rgba(10,26,30,.97),rgba(6,16,20,.96));border:1px solid #5fe0d0;border-left:4px solid var(--c,#ffd24a);padding:12px 16px;font:15px/1.5 system-ui,sans-serif;color:#e6f0ff}#deckWalk .dlg b{color:var(--c,#ffd24a)}#deckWalk .dlg .rp{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#deckWalk .top{position:absolute;left:16px;top:14px;font:700 15px system-ui,sans-serif;color:#cfe6ff;zoom:var(--uiz,1)}#deckWalk .x{position:absolute;right:16px;top:12px;zoom:var(--uiz,1)}`;document.head.appendChild(st);
+    d.addEventListener('click',e=>{const b=e.target.closest('[data-dw]');if(!b)return;const v=b.dataset.dw;if(v==='x')deckClose();else if(v==='r')deckReply();});}
+  d.hidden=false;const crew=gx.crewm.hired.slice();const SPOT={Pilot:[.5,.18],Navigator:[.66,.2],Gunner:[.8,.5],Engineer:[.5,.82]};
+  DW={p:{x:.32,y:.52},npcs:[...crew.map(k=>({k,n:CREW[k].n,col:CREW[k].col,x:(SPOT[CREW[k].role]||[.4,.5])[0],y:(SPOT[CREW[k].role]||[.4,.5])[1]})),{k:'cat',n:'Biscuit',col:'#e8a860',x:.42,y:.7,cat:1}],talk:null,raf:0};
+  d.querySelector('.dwui').innerHTML='';d.insertAdjacentHTML('beforeend','');
+  if(!d.querySelector('.top'))d.insertAdjacentHTML('beforeend',`<div class="top"></div><button class="gxb x" data-dw="x">Back to station (Esc)</button>`);
+  d.querySelector('.top').textContent=`${gx.shipName||SH().n} · crew deck · WASD walk · E talk${crew.length?'':' · hire crew from the Crew tab to fill your deck'}`;
+  let last=performance.now();const loop=now=>{if(!DW)return;deckStep(Math.min(.05,(now-last)/1000));last=now;deckDraw();DW.raf=requestAnimationFrame(loop);};DW.raf=requestAnimationFrame(loop);}
+function deckClose(){if(!DW)return;cancelAnimationFrame(DW.raf);DW=null;$('deckWalk').hidden=true;gxSave();if(state==='docked')gxRenderDock();}
+function deckStep(dt){if(DW.talk)return;const p=DW.p,sp=.32*dt;const ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),iy=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);p.x=clamp(p.x+ix*sp,.12,.88);p.y=clamp(p.y+iy*sp*1.4,.14,.86);
+  const c=DW.npcs.find(q=>q.cat);if(c){c.t=(c.t||0)+dt;if(c.t>3){c.t=0;c.tx=.2+Math.random()*.6;c.ty=.3+Math.random()*.5;}if(c.tx!=null){c.x+=(c.tx-c.x)*dt*.6;c.y+=(c.ty-c.y)*dt*.6;}}
+  DW.near=DW.npcs.find(q=>Math.hypot((q.x-p.x)*1.6,q.y-p.y)<.09)||null;}
+function deckTalk(){const q=DW&&DW.near;if(!q||DW.talk)return;const ui=$('deckWalk').querySelector('.dwui');
+  if(q.cat){ui.innerHTML=`<div class="dlg" style="--c:#e8a860"><b>Biscuit</b><br>${esc(CATLINES[Math.random()*CATLINES.length|0])}<div class="rp"><button class="gxb" data-dw="r">Pet the cat</button></div></div>`;DW.talk={cat:1};return;}
+  const a=Math.min(4,aff(q.k)),visit=(gx.visits||{})[gx.at]||0,talked=gx.crewm.talk&&gx.crewm.talk[q.k]===gx.at+':'+visit,L=TALK[q.k][a];
+  ui.innerHTML=`<div class="dlg" style="--c:${q.col}"><b>${esc(q.n)}</b> <span class="gxk">${'♥'.repeat(a)}${'♡'.repeat(4-a)}</span><br>${esc(L[0])}<div class="rp">${L[1].map(r=>`<button class="gxb" data-dw="r">${esc(r)}</button>`).join('')}</div>${talked?'<div class="gxk" style="margin-top:6px">(You\'ve already talked today. Fly a mission and come back.)</div>':''}</div>`;DW.talk={k:q.k,a,talked};}
+function deckReply(){const T=DW.talk;$('deckWalk').querySelector('.dwui').innerHTML='';DW.talk=null;if(!T||T.cat){if(T&&T.cat)sfx(300,.4,'sine',.03,40);return;}if(T.talked)return;const k=T.k;gx.crewm.talk=gx.crewm.talk||{};gx.crewm.talk[k]=gx.at+':'+((gx.visits||{})[gx.at]||0);
+  if(T.a<3){gx.crewm.aff[k]=T.a+1;toast(`${CREW[k].n} trusts you a little more ♥`);}
+  else if(T.a===3){gx.crewm.pq=gx.crewm.pq||{};if(!gx.crewm.pq[k]){if(gx.missions.filter(m=>!m.story&&!m.done).length>=1){toast('Finish your current side quest first, then talk again.',true);return;}const P=PQ[k],m=Object.assign({id:'pq_'+k,giver:CREW[k].n,pq:k,have:0,at:gx.at},P);if(P.cargo)addCargo(P.cargo,1);gx.missions.push(m);gx.crewm.pq[k]=1;toast(`Personal quest: ${P.title}`);sfx(660,.25,'triangle',.06);}}
+  gxSave();}
+addEventListener('keydown',e=>{if(!DW)return;if(e.code==='KeyE'&&!e.repeat){e.preventDefault();DW.talk?deckReply():deckTalk();}if(e.code==='Escape'){e.stopImmediatePropagation();DW.talk?deckReply():deckClose();}},true);
+const _gxComplete21=gxComplete;gxComplete=function(m){_gxComplete21(m);if(!m.pq||!gx||gx._guest)return;const k=m.pq;gx.crewm.aff[k]=4;gx.crewm.xp[k]=(gx.crewm.xp[k]||0)+24;gxAch('crewfriend');setTimeout(()=>toast(`${CREW[k].n} levels up! Talk to them on the ship deck.`),5600);gxSave();};
+function deckDraw(){const c=$('deckWalk').querySelector('canvas'),x=c.getContext('2d'),w=c.width=innerWidth,h=c.height=innerHeight,t=performance.now()/1000,P=(a,b)=>[a*w,b*h];
+  x.fillStyle='#0a1418';x.fillRect(0,0,w,h);const hull=[[.08,.5],[.18,.12],[.7,.1],[.94,.5],[.7,.9],[.18,.88]];x.fillStyle='#1a262c';x.strokeStyle='#5a6a70';x.lineWidth=6;x.beginPath();hull.forEach((q,i)=>{const[a,b]=P(...q);i?x.lineTo(a,b):x.moveTo(a,b);});x.closePath();x.fill();x.stroke();
+  x.strokeStyle='rgba(95,224,208,.08)';x.lineWidth=1;for(let i=0;i<w;i+=40){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke();}for(let i=0;i<h;i+=40){x.beginPath();x.moveTo(0,i);x.lineTo(w,i);x.stroke();}
+  const room=(a,b,c2,d,n,col)=>{const[x0,y0]=P(a,b),[x1,y1]=P(c2,d);x.fillStyle=col;x.fillRect(x0,y0,x1-x0,y1-y0);x.strokeStyle='#3a4a50';x.lineWidth=3;x.strokeRect(x0,y0,x1-x0,y1-y0);x.fillStyle='#9fc8c8';x.font=`700 ${Math.round(13*UIZ)}px system-ui,sans-serif`;x.textAlign='left';x.fillText(n,x0+8,y0+18);};
+  room(.4,.12,.76,.3,'BRIDGE','#1e3038');room(.7,.38,.9,.62,'GUNNERY','#2a2620');room(.38,.72,.66,.88,'ENGINE ROOM','#28221e');room(.14,.36,.3,.66,'QUARTERS','#20262c');room(.36,.4,.6,.62,'GALLEY','#242a26');
+  for(let i=0;i<3;i++){const[a,b]=P(.45+i*.08,.16);x.fillStyle='#0e1a20';x.fillRect(a,b,46,18);x.fillStyle=`rgba(127,233,255,${.4+.3*Math.sin(t*2+i)})`;x.fillRect(a+4,b+4,38,10);}
+  const[ex,ey]=P(.52,.8);x.fillStyle=`rgba(255,150,70,${.3+.2*Math.sin(t*4)})`;x.beginPath();x.arc(ex,ey,30,0,TAU);x.fill();const[tx2,ty2]=P(.48,.51);x.fillStyle='#4a3a2a';x.fillRect(tx2-50,ty2-18,100,36);
+  x.fillStyle='#e8dcc0';x.font=`italic ${Math.round(12*UIZ)}px Georgia,serif`;x.textAlign='center';const[vx,vy]=P(.5,.095);x.fillText('"Thy word is a lamp unto my feet, and a light unto my path."',vx,vy);
+  for(const q of DW.npcs){const[a,b]=P(q.x,q.y);if(q.cat){x.fillStyle=q.col;x.beginPath();x.ellipse(a,b,12,8,0,0,TAU);x.fill();x.beginPath();x.arc(a+10,b-5,6,0,TAU);x.fill();x.beginPath();x.moveTo(a+7,b-10);x.lineTo(a+9,b-15);x.lineTo(a+11,b-10);x.moveTo(a+11,b-10);x.lineTo(a+14,b-15);x.lineTo(a+15,b-9);x.fill();}
+    else{x.fillStyle=q.col;x.beginPath();x.arc(a,b,16,0,TAU);x.fill();x.fillStyle='#e8d0b0';x.beginPath();x.arc(a,b-4,8,0,TAU);x.fill();}
+    x.fillStyle='#fff';x.font=`700 ${Math.round(13*UIZ)}px system-ui,sans-serif`;x.textAlign='center';x.fillText(q.n,a,b-26);if(!q.cat&&TALK[q.k]){const v=aff(q.k);x.fillStyle='#ff8aa0';x.fillText('♥'.repeat(v),a,b+32);}
+    if(DW.near===q&&!DW.talk){x.fillStyle='#ffd24a';x.fillText('E: talk',a,b-44);}}
+  const[px,py]=P(DW.p.x,DW.p.y);x.strokeStyle='#5fe0d0';x.lineWidth=3;x.beginPath();x.arc(px,py,14+2*Math.sin(t*4),0,TAU);x.stroke();x.fillStyle='rgba(95,224,208,.35)';x.beginPath();x.arc(px,py,8,0,TAU);x.fill();x.fillStyle='#5fe0d0';x.font=`800 ${Math.round(12*UIZ)}px system-ui,sans-serif`;x.fillText('YOU',px,py-24);}
+// ---------- STATION LIFE: bar (rumors), chapel, arena ----------
+const BARKEEP=['Old Tobiah','Marta','"Cookie" Reyes','Sister Agnes','Hollis Jo','Big Lem'];
+const VERSES=['"The LORD is my shepherd; I shall not want." (Psalm 23:1)','"Be strong and of a good courage; be not afraid." (Joshua 1:9)','"Come unto me, all ye that labour and are heavy laden, and I will give you rest." (Matthew 11:28)','"The light shineth in darkness; and the darkness comprehended it not." (John 1:5)','"If I take the wings of the morning, and dwell in the uttermost parts of the sea; even there shall thy hand lead me." (Psalm 139:9-10)','"Fear thou not; for I am with thee." (Isaiah 41:10)'];
+const ARENA=[{k:'bronze',n:'Bronze bout',fee:200,prize:600,hp:200,sh:0,dmg:6,esc:0},{k:'silver',n:'Silver bout',fee:500,prize:1500,hp:380,sh:120,dmg:8,esc:0},{k:'gold',n:'Gold bout',fee:1000,prize:3500,hp:650,sh:220,dmg:10,esc:2}];
+function rumor(){const r=Math.random(),open=wantedOpen().filter(w=>!(gx.wanted||{})[w.id]);
+  if(r<.4&&open.length){const W2=open[Math.random()*open.length|0],s=W2.secs[Math.random()*W2.secs.length|0];gx.tip={id:W2.id,sec:s};return`"Word is ${W2.n} has been seen around ${SOLI(s).n.split(' · ')[0]}. Go there and you'll likely run into that ship."`;}
+  if(r<.75){const cand=[...SOL,...HOLLIS,...KESSA].filter(S=>!S.lock||gx.flags[S.lock]);const S=cand[Math.random()*cand.length|0];const ns=S.id==='shelf'||S.id==='kcache'?5:2;const left=[...Array(ns).keys()].some(i=>!found(`${S.id}:c${i}`));
+    if(left)return`"A smuggler swore there's a hidden cache in ${S.n.split(' · ')[0]}. Ping your scanner out there (P)."`;}
+  const lore=['"They say the Lamp was there before the Breach opened. Waiting."','"Hart\'s never lost an argument. Lost a flagship, though."','"My grandmother hid a Bible in a flour sack. Kept it forty years. Still have it."','"Fallen don\'t sleep, they say. They just wait for you to."','"Somebody saw lights out past Saturn. Old lights. Remnant lights."'];return lore[Math.random()*lore.length|0];}
+const _gxPost21=gxPost;gxPost=function(S){_gxPost21(S);if(!gxs||!gx||gx._guest||NETC())return;if(gx.tip&&gx.tip.sec===S.id&&!(gx.wanted||{})[gx.tip.id]){gxs.wT=12+Math.random()*10;gxs.wId=gx.tip.id;gx.tip=null;}if(gx.bless){gx.bless=0;ship.shieldMax=Math.round((ship.shieldMax||0)*1.15)+20;ship.shield=ship.shieldMax;setTimeout(()=>toast('Blessing: +shields for this flight'),1500);}};
+function gxLifeHtml(){const v=(gx.visits||{})[gx.at]||0,key=gx.at+':'+v;gx.life=gx.life||{};const L=gx.life[key]||{r:0,c:0};const bk=BARKEEP[(gx.at.length*7)%BARKEEP.length];
+  return`<div class="gxh" style="font-size:15px">🍺 The bar</div><p class="gxsub">${esc(bk)} wipes the counter. "Buy something and I'll tell you what I've heard."</p><button class="gxb pri" data-g="rumor" ${L.r>=3||gx.cr<20?'disabled':''}>Buy a drink (₡20) · hear a rumor ${L.r}/3</button><div id="rumorOut" class="gxk" style="margin:8px 0 14px;font-size:15px;color:#f3e6c4">${esc(gx.lastRumor||'')}</div>
+  <div class="gxh" style="font-size:15px">🕯 The chapel</div><p class="gxsub">A quiet room with a few candles and a hand-lettered verse on the wall.</p><button class="gxb" data-g="candle" ${L.c||gx.cr<10?'disabled':''}>Light a candle (₡10) · lifts shadow, blesses your next flight</button><div class="gxk" style="margin:8px 0 14px;font-size:15px;color:#f3e6c4">${esc(VERSES[(v+gx.at.length)%VERSES.length])}</div>
+  <div class="gxh" style="font-size:15px">⚔ The arena</div><p class="gxsub">Practice duels outside the station. No one dies here: if your hull drops too low, you yield. Wins pay prize money.</p>${ARENA.map(a=>`<div class="gxrow" style="justify-content:space-between;margin-bottom:6px"><span><b>${a.n}</b> · entry ₡${a.fee} · prize ₡${a.prize}${(gx.arena||{})[a.k]?' · <span style="color:#9ade4a">won</span>':''}</span><button class="gxb" data-g="arena" data-k="${a.k}" ${gx.cr<a.fee?'disabled':''}>Fight</button></div>`).join('')}`;}
+$('ovGx').addEventListener('click',e=>{const b=e.target.closest('[data-g="rumor"],[data-g="candle"],[data-g="arena"],[data-g="deck"]');if(!b||b.disabled)return;e.stopImmediatePropagation();SND.ui();const g=b.dataset.g,v=(gx.visits||{})[gx.at]||0,key=gx.at+':'+v;gx.life=gx.life||{};gx.life[key]=gx.life[key]||{r:0,c:0};
+  if(g==='deck'){deckOpen();return;}
+  if(g==='rumor'){gx.cr-=20;gx.life[key].r++;gx.lastRumor=rumor();}
+  if(g==='candle'){gx.cr-=10;gx.life[key].c=1;gxShadow(-5);gx.bless=1;toast('You light a candle. Your next flight is blessed.');}
+  if(g==='arena'){const A=ARENA.find(a=>a.k===b.dataset.k);gx.cr-=A.fee;gx.arenaNext=A.k;gxSave();const lb=$('ovGx').querySelector('.st2launch');if(lb)lb.click();return;}
+  gxSave();gxRenderDock();},true);
+const _gxEnter21=gxEnter;gxEnter=function(id,how){const r=_gxEnter21(id,how);if(gx&&gx.arenaNext&&how==='dock'&&gxs){const A=ARENA.find(a=>a.k===gx.arenaNext);gx.arenaNext=null;gxs.arena={A,t:0};gxs.spawnT=1e9;gxs.wT=0;gxs.dsT=1e9;
+    setTimeout(()=>{if(!gxs||!gxs.arena)return;enemies.length=0;const a=ship.a,mk=(hp,sh,dm,off)=>{const e=mkEnemy({hp,shield:sh,dmg:dm,rate:1.1,c:{x:ship.x+Math.cos(a)*700+off,y:ship.y+Math.sin(a)*700}});e.arena=1;e.x=ship.x+Math.cos(a)*650+off;e.y=ship.y+Math.sin(a)*650;enemies.push(e);return e;};
+      gxs.arena.boss=mk(A.hp,A.sh,A.dmg,0);gxs.arena.boss.big=1.5;for(let i=0;i<A.esc;i++)mk(60,0,5,(i?1:-1)*160);toast(`Arena announcer: "${A.n}! Fight!"`,true);sfx(220,.6,'sawtooth',.06,200);},1500);}return r;};
+function arenaTick(){if(!(gxs&&gxs.arena)||state!=='play'||!gx)return;const ar=gxs.arena;
+  if(ship.hull<ship.hullMax*.15){ship.hull=Math.max(ship.hull,ship.hullMax*.5);for(const e of enemies)if(e.arena){e.dead=true;e.on=false;e.fled=1;e.x=e.y=-99999;}gxs.arena=null;gxs.spawnT=30;toast('You yield. The crowd claps anyway. No prize this time.',true);return;}
+  if(ar.boss&&ar.boss.dead&&enemies.filter(e=>e.arena&&!e.dead).length===0){gx.cr+=ar.A.prize;gx.arena=gx.arena||{};gx.arena[ar.A.k]=1;gxXP(80);gxAch('arena');if(ar.A.k==='gold')gxAch('arenagold');gxs.arena=null;gxs.spawnT=30;toast(`Arena announcer: "Winner!" Prize +₡${ar.A.prize.toLocaleString()}`);sfx(784,.4,'triangle',.07);gxSave();}}
+const _update21=update;update=function(dt){_update21(dt);bountyTick(dt);arenaTick();};
+// station tabs: Ship deck + Station life
+const _gxRenderDock21=gxRenderDock;gxRenderDock=function(){_gxRenderDock21();const side=$('ovGx').querySelector('.st2side');if(!side)return;const ref=side.querySelector('[data-g="journal"]')||side.querySelector('[data-g="map"]');
+  if(!side.querySelector('[data-tab="life"]')){const b=document.createElement('button');b.dataset.tab='life';if(gxTab==='life')b.className='on';b.innerHTML='<span class="n"></span>Bar, chapel & arena';side.insertBefore(b,ref);}
+  if(!side.querySelector('[data-g="deck"]')){const b=document.createElement('button');b.dataset.g='deck';b.innerHTML='<span class="n">⌂</span>Ship deck (talk to crew)';side.insertBefore(b,ref);}
+  side.querySelectorAll('[data-tab] .n').forEach((n,i)=>n.textContent=(i+1)+'.');
+  if(gxTab==='life'){const st=$('ovGx').querySelector('.st2');const s2=st.querySelector('.st2stats');if(s2)s2.remove();let p=st.querySelector('.st2panel');if(!p){p=document.createElement('div');p.className='st2panel';st.appendChild(p);}
+    p.innerHTML=`<div class="st2ph"><span>Bar, chapel & arena</span><button class="st2x" data-tab="hangar">✕</button></div><div class="st2pb gxbody">${gxLifeHtml()}</div>`;}};
+// ---------- ACHIEVEMENT REWARDS: colors, decals, titles ----------
+const AREW={act1:{c:'#ffd24a',n:'Lamp Gold'},contain:{c:'#9a5ad8',n:'Containment Violet'},homestead:{c:'#5a6470',n:'Titan Gray'},act2:{c:'#fff4c8',n:'Breach White'},
+  halo:{d:'halo',n:'Halo decal'},wanted:{d:'badge',n:'Lawman\'s badge decal'},rescue:{d:'dove',n:'Dove decal'},gate:{d:'bell',n:'Bell decal'},
+  captainrank:{t:'the Bold'},wantedall:{t:'the Lawbringer'},chain:{t:'the Faithful'},crewfriend:{t:'Friend of the Crew'},arenagold:{t:'Arena Champion'},hidden:{t:'the Wayfinder'},k50:{t:'Convoy Shield'},breach:{t:'Breach-Walker'}};
+const hasA=k=>!!(gx&&gx.ach&&gx.ach[k]);
+for(const[k,R2]of Object.entries(AREW)){if(R2.c&&!HULLC.includes(R2.c))HULLC.push(R2.c);if(R2.d&&!DECALS.some(d=>d[0]===R2.d))DECALS.push([R2.d,R2.n.replace(' decal','')]);}
+const lockedBy=(kind,v)=>{const e=Object.entries(AREW).find(([k,R2])=>(kind==='c'?R2.c:kind==='d'?R2.d:R2.t)===v);return e&&!hasA(e[0])?e[0]:null;};
+const _drawDecal21=drawDecal;drawDecal=function(c,k,dc,col){const A=(GXSHIPS[k]||GXSHIPS.lantern).art;if(!['halo','badge','dove','bell'].includes(dc))return _drawDecal21(c,k,dc,col);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[x,y]of A){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  const s=(y1-y0)*.16;c.save();c.translate((x0+x1)/2-(x1-x0)*.12,0);c.rotate(Math.PI/2);c.fillStyle=col;c.strokeStyle=col;c.lineWidth=s*.25;c.globalAlpha=.9;c.beginPath();
+  if(dc==='halo'){c.ellipse(0,0,s,s*.45,0,0,TAU);c.stroke();}else if(dc==='badge'){for(let i=0;i<12;i++){const r=i%2?s*.55:s,a=i*Math.PI/6;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fill();}
+  else if(dc==='dove'){c.ellipse(0,0,s*.7,s*.35,0,0,TAU);c.fill();c.beginPath();c.moveTo(-s*.2,0);c.quadraticCurveTo(-s*.1,-s*1.1,s*.5,-s*.8);c.quadraticCurveTo(s*.1,-s*.3,s*.2,0);c.fill();}
+  else{c.moveTo(-s*.6,s*.5);c.quadraticCurveTo(-s*.6,-s,0,-s);c.quadraticCurveTo(s*.6,-s,s*.6,s*.5);c.closePath();c.fill();}c.restore();};
+const _gxPaintHtml21=gxPaintHtml;gxPaintHtml=function(){let h=_gxPaintHtml21();
+  h=h.replace(/<button data-g="paint" data-pk="hi" data-v="(#[0-9a-f]+)"([^>]*)>/gi,(m0,v,rest)=>{const lk=lockedBy('c',v);return lk?`<button data-g="lockedrew" data-a="${lk}" title="Locked · earn the achievement: ${esc(ACH[lk]?ACH[lk].n:lk)}"${rest.replace('cursor:pointer','cursor:not-allowed;opacity:.4;font-size:14px')}>🔒`:m0;});
+  h=h.replace(/<button class="gxb ?(pri)?" data-g="paint" data-pk="dc" data-v="([a-z]*)">([^<]*)<\/button>/g,(m0,pri,v,n)=>{const lk=lockedBy('d',v);return lk?`<button class="gxb" data-g="lockedrew" data-a="${lk}" style="opacity:.45">🔒 ${n}</button>`:m0;});
+  const titles=Object.entries(AREW).filter(([k,R2])=>R2.t);
+  h+=`<div class="gxh" style="font-size:14px;margin:14px 0 6px">Title (from achievements)</div><div class="gxrow" style="gap:6px;flex-wrap:wrap"><button class="gxb ${!gx.title?'pri':''}" data-g="ctitle" data-v="">None</button>${titles.map(([k,R2])=>hasA(k)?`<button class="gxb ${gx.title===R2.t?'pri':''}" data-g="ctitle" data-v="${esc(R2.t)}">${esc(R2.t)}</button>`:`<button class="gxb" data-g="lockedrew" data-a="${k}" style="opacity:.45">🔒 ${esc(R2.t)}</button>`).join('')}</div>`;return h;};
+$('ovGx').addEventListener('click',e=>{const b=e.target.closest('[data-g="lockedrew"],[data-g="ctitle"]');if(!b)return;e.stopImmediatePropagation();if(b.dataset.g==='ctitle'){gx.title=b.dataset.v;gxSave();gxRenderDock();SND.ui();return;}const A2=ACH[b.dataset.a];toast(`🔒 Earn the "${A2?A2.n:b.dataset.a}" achievement to unlock this${A2?': '+A2.d:''}`);},true);
+const _hud21=hud;hud=function(){_hud21();if(M&&M.gx&&gx&&gxs&&state==='play'&&!gx._guest&&gx.title){const t=$('mname').textContent;if(!t.includes(gx.title))$('mname').textContent=t.replace(' · ',`, ${gx.title} · `);}};
+const _gxAch21=gxAch;gxAch=function(k){const had=hasA(k);_gxAch21(k);if(!had&&hasA(k)&&AREW[k])setTimeout(()=>{const R2=AREW[k];toast(`🎁 Unlocked: ${R2.n||('title "'+R2.t+'"')} (Paint shop)`);},1400);};
+Object.assign(ACH,{crewfriend:{n:'Friend of the Crew',d:'Finish a crew member\'s personal quest.'},arena:{n:'Into the Ring',d:'Win an arena bout.'},arenagold:{n:'Arena Champion',d:'Win the Gold bout.'}});
+Object.assign(GUIDE,{deckg:{t:'Your ship\'s deck',d:'Click "Ship deck" in any station to walk your ship and talk to your hired crew (E). Talk once per visit. Each crew member grows to trust you, and eventually asks for a personal favour.'},
+  lifeg:{t:'Bar, chapel and arena',d:'Every station has a bar (buy a drink for rumors about wanted captains and hidden caches), a chapel (light a candle for a blessing) and an arena (practice duels for prize money).'},
+  groundg:{t:'On the ground',d:'Keys 1-3 switch between Rifle, Scattergun and Plasma. Press F near the rover to drive it. New ground quests: hostage rescues, sabotage runs and escorting a scientist.'},
+  rewardg:{t:'Achievement rewards',d:'Achievements unlock paint colors, decals and titles. See what\'s locked in the Paint shop.'}});
+const _guideCheck21=guideCheck;guideCheck=function(){_guideCheck21();if(!gx||!guideKnown('main'))return;if(state==='docked'){if(gx.crewm&&gx.crewm.hired.length)guideShow('deckg');if((gx.visits||{})[gx.at]>1)guideShow('lifeg');if(Object.keys(gx.ach||{}).length>=2)guideShow('rewardg');}if(state==='ground')guideShow('groundg');};
+// touch: scan button
+(function(){const d=$('touchUI');if(d&&!d.querySelector('[data-t="KeyP"]'))d.insertAdjacentHTML('beforeend','<div class="tb sm" data-t="KeyP" style="left:188px;top:78px">SCAN</div>');const b=d&&d.querySelector('[data-t="KeyP"]');if(b)b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();scanPing();});})();
 
 /* ---------- loop ---------- */
 setup(sel);renderHangar();netInit();$('btnMulti').onclick=netOpen;menuOpen('main');
