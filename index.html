@@ -6770,6 +6770,7 @@ function bassBoom(str){if(!AC||!AUD.sfxBus)return;const n=performance.now();if(n
 {const _boom=boom;boom=function(x,y,n,col){const r=_boom.apply(this,arguments);try{if(typeof ship!=='undefined'&&ship&&n>=8){const d=Math.hypot(x-ship.x,y-ship.y),near=Math.max(0,1-d/1600);if(near>.05)bassBoom(Math.min(1,(n/40))*near);}}catch(e){}return r;};}
 
 /* ===================== Deimos Academy: the flight and gunner trials ===================== */
+GXSHIPS.lantern.cost=4500;
 SOL.push({id:'deimos',n:'Deimos · Flight Academy',body:'Deimos',mx:.55,my:.20,w:[5200,3800],rocks:30,ore:['iron'],oreN:6,wrecks:0,pir:0,danger:0,
   st:{n:'Deimos Academy',fac:'Viatores',x:2600,y:1900,ships:['courier'],mods:['twin','plate1','lshield','thr1','boost','cargo','scan','mrack']},
   jp:[[600,600],[4700,3300]],planet:{c:['#e07a4a','#4a1a10'],r:2300,x:6400,y:-1000},
@@ -6845,13 +6846,13 @@ function tutGraduate(skip){const T=gx.tut;T.done=1;gx.owned=gx.owned.filter(k=>k
     setTimeout(()=>gxModal('Welcome to the fleet, Captain',`<p>Okafor: <i>"The ${esc(GXSHIPS[k].n)} is yours now. And I have your first real job: Red Drift scouts are sniffing around the <b>Ceres Belt</b>. Knock down five raiders, then report to me at <b>Tranquility Anchor</b>."</i></p><p>Your <b>★ main quest</b> runs the whole game, and each chapter arrives on its own. You can also carry <b>one side quest</b> from the Missions board. Press <b>L</b> any time for your Journal.</p><p class="gxk">To leave Deimos: fly into a <b>jump point</b> (the blue dashed circles) and hold <b>J</b>, then pick the Ceres Belt on the Sol map.</p>`,'Aye, Commander'),400);};
   if(skip){gx.cr=1500;pick('lantern');return;}
   gx.cr+=6000;gxSave();
-  gxModal('Academy trials complete',`<p>Okafor: <i>"Flight, guns, salvage, and a real kill on your first day. You'll do. The Steadfast goes back to the Academy, but you've earned this."</i></p><p><b>+₡6,000</b> graduation pay. Choose your first ship:</p>
-    <div class="gxcard"><h4>Lantern · free</h4><p>${esc(GXSHIPS.lantern.d)}</p><p class="gxk">Keep all ₡6,000 for gear and add-ons.</p></div>
-    <div class="gxcard"><h4>St. Brendan · ₡6,000</h4><p>${esc(GXSHIPS.courier.d)}</p><p class="gxk">A faster interceptor, but it takes all your graduation pay.</p></div>`,
-    'Take the Lantern',()=>pick('lantern'),'Buy the St. Brendan',()=>pick('courier'));}
+  gxModal('Academy trials complete',`<p>Okafor: <i>"Flight, guns, salvage, and a real kill on your first day. You'll do. The Steadfast goes back to the Academy, but you've earned your pay. Now go buy yourself a ship."</i></p><p><b>+₡6,000</b> graduation pay.</p>
+    <div class="gxcard"><h4>Lantern · ₡${GXSHIPS.lantern.cost.toLocaleString()}</h4><p>${esc(GXSHIPS.lantern.d)}</p><p class="gxk">The cheapest ship in the yard, and the only one a new captain can afford. You keep ₡${(6000-GXSHIPS.lantern.cost).toLocaleString()} for gear.</p></div>`,
+    `Buy the Lantern · ₡${GXSHIPS.lantern.cost.toLocaleString()}`,()=>{gx.cr-=GXSHIPS.lantern.cost;pick('lantern');});}
 function tutWelcome(){gxModal('Deimos Academy · 2350',`<p>Commander Hanna Okafor meets you on the flight deck.</p><p><i>"The Viatores are stretched thin, cadet, so we're running your final trials today. You'll fly the <b>Steadfast</b>, the Academy's own frigate. Don't get attached, she goes back when you're done.</i></p><p><i>Pass the trials and you earn your graduation pay, enough for a ship of your own."</i></p><p class="gxk">8 short trials: flying, boosting, picking up supplies, salvage, front cannons, and one real raider.</p>`,
   'Begin the trials',()=>{gx.tut.seen=1;gxSave();gxEnter('deimos','dock');},'Skip training',()=>{gxModal('Skip the Academy trials?','<p>You start with the old <b>Lantern</b> and ₡1,500 instead of earning the ₡6,000 graduation pay.</p>','Skip them',()=>tutGraduate(true),'Go back',()=>setTimeout(tutWelcome,200));});}
 let tutIv=0;
+{const _y=gxYardHtml;gxYardHtml=function(){if(tutOn())return'<div class="gxcard"><h4>Shipyard closed to cadets</h4><p>The Steadfast belongs to the Academy and isn\'t for sale. Finish your trials and you\'ll earn enough to buy your first ship.</p></div>';return _y.apply(this,arguments);};}
 {const _dk=gxDock;gxDock=function(id,quiet,tab){const r=_dk.apply(this,arguments);if(id==='deimos'&&tutOn()){let n=0;clearInterval(tutIv);tutIv=setInterval(()=>{n++;if(!tutOn()||n>240||state==='play'){clearInterval(tutIv);return;}
     if(state==='docked'&&gx.at==='deimos'&&!$('gxModal')&&!($('introCv')&&!$('introCv').hidden)&&n>1){clearInterval(tutIv);tutDockMsg();}},500);}return r;};}
 function tutDockMsg(){const k=tutStep().k;if(k==='dock')tutGraduate(false);else if(!gx.tut.seen)tutWelcome();
