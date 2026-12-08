@@ -5227,6 +5227,17 @@ const _gxRenderMap17=gxRenderMap;gxRenderMap=function(){_gxRenderMap17();try{con
       const first=svg.querySelector('[data-s]');svg.insertBefore(ln,first);};
     const s=gx.missions.find(q=>!q.story&&!q.done);if(s)add(gxMissionWhere(s).sec,'#5fe0d0',3);const m=mainActive(),cc=mainCur();add(m?gxMissionWhere(m).sec:cc&&SCENE(cc.type)?cc.at:null,'#ffd24a',4);}catch(e){console.error(e);}};
 
+/* ===================== Captain's Guide: Turn Off button ===================== */
+let GUIDEOFF=localStorage.getItem('viatores.guideOff')==='1';
+const _guideShow18=guideShow;guideShow=function(k){if(GUIDEOFF)return;return _guideShow18(k);};
+const _guideNext18=guideNext;guideNext=function(){if(GUIDEOFF){guideQ=[];return;}_guideNext18();const r=$('guide').querySelector('.gr');
+  if(r&&!r.querySelector('[data-gd="off"]')){const b=document.createElement('button');b.className='gxb';b.dataset.gd='off';b.title='Hide all Captain\'s Guide tips (turn them back on in Settings)';b.textContent='Turn Off';b.style.marginLeft='auto';r.appendChild(b);}};
+$('guide').addEventListener('click',e=>{const b=e.target.closest('[data-gd="off"]');if(!b)return;GUIDEOFF=true;localStorage.setItem('viatores.guideOff','1');guideQ=[];
+  toast('Captain\'s Guide turned off. Turn it back on any time in Settings.');});
+const _menuPanel18=menuPanel;menuPanel=function(p){const r=_menuPanel18(p);if(p==='set'){const row=$('menuBox').querySelector('.mrow');if(row){const l=document.createElement('label');l.className='mset';
+    l.innerHTML=`Captain's Guide tips <select data-v="guide" style="font:inherit;background:#0c1a20;color:#fff;border:1px solid #2f6f78;padding:4px 8px"><option value="on" ${GUIDEOFF?'':'selected'}>On</option><option value="off" ${GUIDEOFF?'selected':''}>Off</option></select>`;row.parentNode.insertBefore(l,row);}}return r;};
+document.addEventListener('change',e=>{const s=e.target.closest('[data-v="guide"]');if(!s)return;GUIDEOFF=s.value==='off';localStorage.setItem('viatores.guideOff',GUIDEOFF?'1':'0');SND.ui();toast(`Captain's Guide tips ${GUIDEOFF?'off':'on'}`);});
+
 /* ---------- loop ---------- */
 setup(sel);renderHangar();netInit();$('btnMulti').onclick=netOpen;menuOpen('main');
 let last=performance.now(),T=0;
