@@ -6325,6 +6325,32 @@ const st=document.createElement('style');st.textContent=rules.map(([s2,b])=>`${s
 @keyframes holoIn{0%{opacity:0;transform:translateY(8px) scaleY(.96);filter:brightness(2)}100%{opacity:1;transform:none;filter:none}}
 @keyframes launchPulse{50%{box-shadow:0 0 34px rgba(127,230,255,.65),0 0 0 1px rgba(0,0,10,.7)}}`;document.head.appendChild(st);})();
 
+/* ---------- dock menu: 17 buttons consolidated into 7 groups with sub-tabs ---------- */
+const DGROUPS=[['Hangar','⌂',['hangar','status']],['Missions','★',['missions','wanted']],['Market','⚖',['trade']],['Ship','⚙',['outfit','work','paint','yard']],['Crew','☺',['crew','g:deck']],['Station','✚',['life','base','sim']],['Logs','☰',['codex','g:journal','g:map']]];
+const DSUB={hangar:'Hangar',status:'Status',missions:'Missions',wanted:'Wanted',trade:'Trade & Repair',outfit:'Outfitting',work:'Workshop',paint:'Paint shop',yard:'Shipyard',crew:'Crew','g:deck':'Ship deck',life:'Bar, chapel & arena',base:'Home base',sim:'Sim Hangar',codex:'Codex','g:journal':'Journal (L)','g:map':'Sector map (M)'};
+(function(){const st=document.createElement('style');st.textContent=`html body #ovGx .st2side button.dorig{display:none!important}
+html body #ovGx .st2side button.dgrp{height:50px;font-size:15px;width:190px}
+html body #ovGx .st2side button.dgrp .ic{width:22px;display:inline-block;text-align:center;margin-right:8px;color:#7fe6ff;font-size:16px}
+html body #ovGx .st2side button.dgrp small{margin-left:auto;font-size:11px;color:#8fb8d8;opacity:.8}
+#dsub{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-bottom:1px solid rgba(110,200,255,.3);background:rgba(10,20,54,.5)}
+#dsub.float{position:absolute;left:210px;top:70px;z-index:4;border:1px solid rgba(110,200,255,.42);border-radius:10px;background:rgba(10,20,54,.85);box-shadow:0 0 18px rgba(70,170,255,.2)}
+#dsub button{all:unset;cursor:pointer;padding:6px 14px;border-radius:16px;font:600 13px Inter,system-ui,sans-serif;color:#cfe8ff;border:1px solid rgba(110,200,255,.35);background:rgba(20,40,100,.4)}
+#dsub button:hover{box-shadow:0 0 12px rgba(127,230,255,.45)}
+#dsub button.on{background:linear-gradient(180deg,rgba(127,230,255,.55),rgba(30,80,160,.7));color:#fff;border-color:#7fe6ff;box-shadow:0 0 12px rgba(127,230,255,.5)}`;document.head.appendChild(st);})();
+function dGroupOf(k){return DGROUPS.findIndex(g=>g[2].includes(k));}
+const _gxRenderDockM=gxRenderDock;gxRenderDock=function(){_gxRenderDockM();const d=$('ovGx'),side=d&&d.querySelector('.st2side');if(!side)return;
+  const orig={};side.querySelectorAll('button').forEach(b=>{const k=b.dataset.tab||(b.dataset.g?'g:'+b.dataset.g:null);if(!k||b.classList.contains('dgrp'))return;orig[k]=b;b.classList.add('dorig');});
+  side.querySelectorAll('.dgrp').forEach(b=>b.remove());
+  const cur=dGroupOf(gxTab);let n=0;
+  DGROUPS.forEach(([name,ic,mem],gi)=>{const have=mem.filter(k=>orig[k]);if(!have.length)return;n++;const b=document.createElement('button');b.className='dgrp'+(gi===cur?' on':'');b.dataset.grp=gi;
+    b.innerHTML=`<span class="ic">${ic}</span>${n}. ${name}${have.length>1?`<small>${have.length}</small>`:''}`;b.onclick=e=>{e.stopPropagation();const first=have.find(k=>!k.startsWith('g:'))||have[0];orig[first].click();};side.appendChild(b);});
+  // sub-tabs for the active group
+  d.querySelectorAll('#dsub').forEach(x=>x.remove());if(cur<0)return;const have=DGROUPS[cur][2].filter(k=>orig[k]);if(have.length<2)return;
+  const bar=document.createElement('div');bar.id='dsub';bar.innerHTML=have.map(k=>`<button data-k="${k}" class="${k===gxTab?'on':''}">${DSUB[k]||k}</button>`).join('');
+  bar.querySelectorAll('button').forEach(b=>b.onclick=e=>{e.stopPropagation();orig[b.dataset.k].click();});
+  const panel=d.querySelector('.st2panel');if(panel){const ph=panel.querySelector('.st2ph');ph?ph.after(bar):panel.prepend(bar);}else{bar.classList.add('float');(d.querySelector('.st2')||d).appendChild(bar);}};
+addEventListener('keydown',e=>{if(state!=='docked'||$('ovGx').hidden||$('gxModal'))return;const m=/^Digit([1-9])$/.exec(e.code);if(!m)return;const b=$('ovGx').querySelectorAll('.st2side .dgrp')[+m[1]-1];e.stopImmediatePropagation();e.preventDefault();if(b)b.click();},true);
+
 /* ---------- loop ---------- */
 setup(sel);renderHangar();netInit();$('btnMulti').onclick=netOpen;menuOpen('main');
 let last=performance.now(),T=0;
