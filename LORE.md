@@ -2,6 +2,21 @@ All Hands on Deck — The Story
 Dec 7, 2026 · @Michael
 The World in 2350
 It is the year 2350. Earth is nearly empty, Mars is humanity's capital, and most people alive have never stood under an open blue sky. They call themselves the Starborn.
+The Last War (2031–2036)
+Before the Starborn, before Mars, there was the war that nearly ended everything. Historians later called it the Last War, because everyone agreed there could never be another.
+It began over water and borders and ended with cities burning on every continent. In five years, nearly half of humanity died. Whole countries vanished from the map. When the guns finally stopped, the survivors looked at the ashes and swore one thing: never again.
+The Age of Unity (2037–2240)
+Out of the ruins came the greatest peace humanity had ever known. The old nations dissolved into a single government, the Unified Earth Council. Borders opened. Hunger ended. Cities were rebuilt in glass and garden. Science, art and medicine flowered for two hundred years.
+People called it the Age of Unity, and for a long time it was everything it promised to be: one planet, one people, one future.
+The Erasure (2241–2252)
+But peace made the Council afraid of the past. Their scholars studied the Last War and every war before it, and reached a simple conclusion: history itself was the problem. Old flags, old faiths, old heroes and old grudges were the seeds of every conflict. Remove the seeds, and war could never grow again.
+So in 2241 the Council passed the Clean Slate Act. Over eleven years, humanity deleted its own memory. Archives were wiped. Libraries were emptied. Monuments came down. Churches became museums, then parking structures, then nothing. Children were taught that history began in 2037. They called it the Erasure.
+It worked, in a way. There were no more wars over old grudges. But there was also no one left who remembered why people had once loved their neighbours, forgiven their enemies, or cared for land they would never live to see. Within a generation, Earth began to slide into the Long Drain.
+The Remnant
+Not everything was lost. In cellars, salt mines and monastery walls, small groups hid what they could: books, music, paintings, and above all the Bible. They copied the Scriptures by hand when printers were confiscated. They learned the old prayers by heart in case the books were found. Many were caught. Some died. The survivors called themselves the Remnant, after the faithful few in the old prophets.
+The Erasure hit every faith on Earth, and most of the world's religions disappeared completely. Only the three faiths that trace themselves back to Abraham survived: Judaism, Christianity and Islam. They were faiths of a book and of words learned by heart, and their people had survived exile and persecution before. Jewish families hid Torah scrolls and recited the Psalms in the dark. Christians copied the Gospels by hand. Muslims passed the Qur'an from memory, parent to child. The Remnant was never one group, but they often hid in the same cellars and kept each other's secrets.
+When the arks left Earth, a handful of Remnant families smuggled their books aboard, hidden in ballast tanks and seed vaults. Others stayed behind on Old Earth and kept ringing their church bells in the empty cities.
+By 2350, though, the Remnant's treasures have faded into legend. Most Starborn have heard of Moses, David or Jesus only the way their ancestors heard of Atlantis: old Earth stories, half-remembered and probably made up. Without the Shining Ones, that might have been the end of it.
 The Long Drain
 Earth did not end in one day. Over two centuries the soil thinned, the aquifers dried, the rare metals ran out and the seas warmed. Wars over water and fuel finished what neglect began. By 2270 the old nations agreed on the one thing they had left in common: humanity had to leave.
 The Exodus
@@ -32,15 +47,17 @@ Chapter 3: The Shining Ones (2336)
 The salvage ship Second Mile was dying. A Fallen ambush had torn open its hull near the Kuiper Belt, and its last six crew members were sealed in the medbay with two hours of air.
 Then the medbay filled with light. Not the white of a lamp, but a warm gold that seemed to come from everywhere. A voice spoke, calm and impossibly old: Do not be afraid.
 When the rescue tug arrived, the six survivors were alive and the hull breach was sealed with a seam of metal no lab could identify. The ship's damaged sensors had recorded one thing: a tall shape of moving light, with what looked like wings folded behind it.
-The scientists had a theory. The light seemed to exist slightly outside normal space, like a picture printed on the next page of a book. Using Sato's Fold mathematics, a team built a sensor tuned to that "next page." They named it the Elisha Lens, after the prophet who prayed that his servant's eyes would be opened to see the hills full of chariots of fire.
+The scientists had a theory. The light seemed to exist slightly outside normal space, like a picture printed on the next page of a book. Using Sato's Fold mathematics, a team built a sensor tuned to that "next page." They named it the Elisha Lens, after a story one engineer had learned from her Remnant grandmother: an old prophet who prayed that his servant's eyes would be opened to see hills full of chariots of fire. Nobody else on the team had ever heard of Elisha.
 When the Elisha Lens was switched on for the first time, the operators wept. The Shining Ones were everywhere. They stood beside the Moon base. They moved between the planets. They had always been there.
 The Shining Ones say little about themselves. They serve the Ancient of Days, the one whose throne is fire and whose years have no end. They have watched humanity since the beginning. They do not rule, and they rarely fight in the open, but now that humanity has left the cradle, they have chosen to help.
+When the scientists asked who the Ancient of Days was, the Shining One did not explain. It only recited, in perfect old English: "I beheld till the thrones were cast down, and the Ancient of days did sit, whose garment was white as snow." The scientists searched every database humanity owned. Nothing. Two hundred years after the Erasure, it took a Remnant family on Ceres to recognise the words. They came from a book called Daniel.
 Chapter 4: The Star Travelers (2338)
 The Martian Directorate wanted the Shining Ones' technology. The Shining Ones would not give it to a government. They would only teach those who would learn.
 One woman stepped forward. Admiral Ruth Kade, a veteran of the first Fallen raids, resigned her commission and gathered captains who cared more about protecting people than about politics. They took an oath on the deck of the old ark ship Mayflower II at Tranquility Anchor:
 We travel the stars to guard the ones who cannot. We serve the Light, not the throne of any man.
 They called themselves the Viatores Stellarum, Latin for "Travelers of the Stars." Most people just say the Viatores.
 The Shining One who became their teacher is called Ithiel, a name that means "God is with me." Under Ithiel's guidance, the Viatores learned to build the Jacob Gate, a way to stabilize the Fold so that whole fleets could jump safely. They learned to build shields that bend light, and tractor beams that lift instead of crush.
+Ithiel's first lesson had nothing to do with ships. Ithiel led Kade down into the sealed ballast tanks of the Mayflower II and showed her what the Remnant had hidden there two centuries earlier: crates of hand-copied Bibles, hymnals, histories, maps and music. "Your people threw away their memory," Ithiel said. "Pick it back up." From that day, the Viatores became the keepers of the recovered past. Even the Jacob Gate took its name from those books, after a ladder a man once saw reaching from earth to heaven.
 But not every lesson came from the Light. Some Viatores captains salvaged Fallen wrecks and learned to use their weapons: cloaking fields, drone swarms and mines that hunt. This shadow tech works, but it carries a cost. Crews who use it too long report cold dreams and whispers in the static. The Viatores argue about it constantly. The Shining Ones have warned them only once: What was made to destroy will always try to finish its work.
 The Two Races
 The Fallen want humanity erased; the Shining Ones guard and teach it. Both are far older than humankind, and the oldest Christian teaching hints they share an origin.
@@ -100,7 +117,7 @@ The few million who stayed on Old Earth
 Suspicious of everyone from space
 Neutral; key allies in the Earth campaign
 Life aboard a Viatores ship
-The Viatores are not a church, and nobody is forced to believe anything. But their culture grew out of the old faith the way the navies of Earth grew out of the sea, and it shows in small, practical ways.
+The Viatores are not a church, and nobody is forced to believe anything. But their culture grew out of the recovered Remnant library the way the navies of Earth grew out of the sea, and it shows in small, practical ways.
 • The watches follow the old monastic hours. The night watch is called Compline; the dawn watch is called Lauds. Crews who pray, pray then. Crews who don't still use the names.
 • Ships are named after saints, virtues and old hymns: St. Brendan, Steadfast, Abide With Me. St. Brendan the Navigator, the Irish monk who sailed into the unknown in a leather boat, is the unofficial patron of every pilot.
 • The Kade Rule: no crew member is left behind if the ship can still fly. The Viatores say it comes from the shepherd who left the ninety-nine to find the one.
@@ -349,6 +366,15 @@ Ithiel
 Asked to be worshipped
 Ithiel
 "Do not do that. I am a servant, as you are. Worship God."
+Asked about the Erasure
+Ithiel
+"Your people burned the map and wondered why they were lost."
+Asked if the old stories are true
+Ithiel
+"I was there for some of them. Read them again."
+Finding a Remnant cache
+Ithiel
+"Someone gave their life to keep this. Handle it gently."
 Teaching new tech
 Ithiel
 "This shield does not push the darkness away. It lets the light through. Learn the difference."
@@ -521,7 +547,7 @@ Holdout elder
 "Grey lights in the sky? Been seeing them since my grandmother's grandmother. They never wanted us gone. They wanted us stuck."
 On the old churches
 Holdout scout
-"We still ring the bells on Sundays. Nobody told us to stop."
+"The Council told us to forget. We rang the bells anyway. Two hundred years, every Sunday."
 Alliance
 Holdout elder
 "Your ships, our ground. Let's see what they're digging for."
@@ -536,7 +562,7 @@ Admiral Kade dies holding the Jacob Gate at Hollis
 2339–2349
 The Fracture: colonies spread, parties split, Red Drift rises
 2338
-Viatores Stellarum founded; Ithiel begins teaching
+Viatores Stellarum founded; Ithiel reveals the Remnant library on the Mayflower II
 2336
 The Second Mile rescue; Elisha Lens reveals the Shining Ones
 2334
@@ -544,12 +570,28 @@ The Covenant lost; first proven contact with the Fallen
 2331
 Dr. Sato's Long Step makes the first hyperjump
 2275–2305
-The Exodus from Earth to the Moon and Mars
+The Exodus from Earth to the Moon and Mars; Remnant books smuggled aboard the arks
+2241–2252
+The Erasure: the Clean Slate Act wipes humanity's history; the Remnant goes into hiding
 2150–2270
 The Long Drain: Earth's resources collapse
+2037–2240
+The Age of Unity under the Unified Earth Council
+2031–2036
+The Last War nearly wipes out humanity
 Glossary
 Term
 Meaning
+The Last War
+The 2030s war that killed nearly half of humanity
+Age of Unity
+Two centuries of world peace under one government
+Unified Earth Council
+The single world government formed after the Last War
+The Erasure / Clean Slate Act
+The Council's deliberate deletion of all history, faith and tradition (2241–2252)
+The Remnant
+The few who hid books and kept the Abrahamic faiths (Judaism, Christianity, Islam) alive through the Erasure; most other religions were lost
 Starborn
 Anyone born off Earth; most of humanity by 2350
 Old Earth / the Cradle
@@ -588,7 +630,7 @@ Admiral Kade died in 2347, covering the evacuation of the Hollis colony. Her las
 Chapter 6: The Quiet War (2350)
 In the spring of 2350, the listening array on Tranquility Anchor began picking up something new: Fallen ships inside the solar system. Not raiding. Searching.
 Outposts on Ceres and Europa reported cloaked shapes passing overhead. A mining station near Saturn went dark. Then the array caught a burst of Fallen signal aimed at a single point: Old Earth.
-The Viatores scholars dug through the archives and found the answer in the oldest stories. The Fallen did not appear from nowhere. Their hatred is ancient and specific. Every Christian generation since the apostles has taught that the rebellion of the Fallen began before humans walked the earth, and that the rebels hate humankind because humankind bears the image of God.
+The Viatores scholars dug through the archives and found the answer in the oldest stories. The Fallen did not appear from nowhere. Their hatred is ancient and specific. The Remnant's books, and the church that kept them for two thousand years before the Erasure, taught that the rebellion of the Fallen began before humans walked the earth, and that the rebels hate humankind because humankind bears the image of God.
 The Shining Ones confirmed it in their usual few words. Ithiel said only: They were not always grey.
 Something is buried on Old Earth that the Fallen want very badly. The Shining Ones will not say what. The war in the dark has become a race for the Cradle.
 Chapter 7: The Lantern (2350)

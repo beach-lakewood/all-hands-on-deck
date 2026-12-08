@@ -1617,7 +1617,7 @@ function drawShip(t){
   ctx.shadowColor='#4fd8ff';ctx.shadowBlur=16;
   const body=ctx.createLinearGradient(0,-14,0,14);body.addColorStop(0,'#cfe9ff');body.addColorStop(.5,'#6f93c4');body.addColorStop(1,'#2b4470');
   ctx.fillStyle=body;ctx.strokeStyle='#bff0ff';ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.moveTo(24,0);ctx.lineTo(4,-6);ctx.lineTo(-6,-16);ctx.lineTo(-12,-15);ctx.lineTo(-9,-5);ctx.lineTo(-12,0);ctx.lineTo(-9,5);ctx.lineTo(-12,15);ctx.lineTo(-6,16);ctx.lineTo(4,6);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.beginPath();if(M&&M.gx&&gx)shipPathOn(ctx,gx.ship);else{ctx.moveTo(24,0);ctx.lineTo(4,-6);ctx.lineTo(-6,-16);ctx.lineTo(-12,-15);ctx.lineTo(-9,-5);ctx.lineTo(-12,0);ctx.lineTo(-9,5);ctx.lineTo(-12,15);ctx.lineTo(-6,16);ctx.lineTo(4,6);ctx.closePath();}ctx.fill();ctx.stroke();
   ctx.shadowBlur=0;ctx.fillStyle='#0b1f3d';ctx.beginPath();ctx.ellipse(8,0,6,3.2,0,0,TAU);ctx.fill();
   if(M.type==='crew'){const hf=Math.max(0,s.hull)/s.hullMax;if(hf<.7){ctx.strokeStyle='rgba(20,10,10,.85)';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-4,-12);ctx.lineTo(-1,-7);ctx.lineTo(-5,-3);if(hf<.45){ctx.moveTo(2,8);ctx.lineTo(-3,5);ctx.lineTo(-1,1);ctx.moveTo(14,-2);ctx.lineTo(10,1);}ctx.stroke();}
     if(hf<.35&&Math.floor(t*(hf<.15?14:7))%2){ctx.fillStyle='rgba(255,60,40,.45)';ctx.beginPath();ctx.moveTo(24,0);ctx.lineTo(4,-6);ctx.lineTo(-6,-16);ctx.lineTo(-12,0);ctx.lineTo(-6,16);ctx.lineTo(4,6);ctx.closePath();ctx.fill();}}
@@ -1728,7 +1728,7 @@ function drawMini(){
   mctx.fillStyle='#ff5a5a';for(const e of enemies)if(e.on&&!e.dead&&!crewBlind()){mctx.beginPath();mctx.arc(e.x*k,e.y*k,3,0,TAU);mctx.fill();}
   if(fog){mctx.globalAlpha=.95;mctx.drawImage(fog,0,0,WORLD.w*k,WORLD.h*k);mctx.globalAlpha=1;if(M.escort&&convoy){mctx.strokeStyle='rgba(92,240,160,.6)';mctx.setLineDash([3,3]);mctx.beginPath();ROUTE2.forEach((p,i)=>i?mctx.lineTo(p[0]*k,p[1]*k):mctx.moveTo(p[0]*k,p[1]*k));mctx.stroke();mctx.setLineDash([]);mctx.strokeStyle='#b07cff';mctx.lineWidth=2;mctx.beginPath();mctx.arc(convoy.gate.x*k,convoy.gate.y*k,5,0,TAU);mctx.stroke();mctx.lineWidth=1;mctx.fillStyle='#5cf0a0';for(const f of fleet)if(!f.dead&&!f.jumped)mctx.fillRect(f.x*k-3,f.y*k-2,6,4);}
   if(planet){mctx.strokeStyle='#ffb070';mctx.lineWidth=1.5;mctx.beginPath();mctx.arc(planet.x*k,planet.y*k,Math.max(4,planet.r*k),0,TAU);mctx.stroke();mctx.lineWidth=1;}}
-  if(M.open)openMini(k);
+  if(M.open)openMini(k);if(M.gx)gxMini(k);
   mctx.save();mctx.translate(ship.x*k,ship.y*k);mctx.rotate(ship.a);mctx.fillStyle='#fff';mctx.beginPath();mctx.moveTo(6,0);mctx.lineTo(-4,-4);mctx.lineTo(-4,4);mctx.closePath();mctx.fill();mctx.restore();
   const vw=W/cam.z*k,vh=H/cam.z*k;mctx.strokeStyle='rgba(255,255,255,.35)';mctx.strokeRect(cam.x*k-vw/2,cam.y*k-vh/2,vw,vh);
 }
@@ -2858,7 +2858,7 @@ function netOpen(){let d=$('ovNet');if(!d){d=document.createElement('div');d.id=
     d.addEventListener('click',netClick);d.addEventListener('input',e=>{if(e.target.id==='netNm'){NET.nm=e.target.value.slice(0,16);try{localStorage.setItem('ahodNick',NET.nm);}catch(_){}if(NET.lobby)NET.lobby.presence({nm:NET.nm}).catch(()=>{});}});}
   if(!NET.nm){try{NET.nm=localStorage.getItem('ahodNick')||'';}catch(_){}}d.hidden=false;netRender();}
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);}
-const NETMIS=()=>MISSIONS.map((m,i)=>[m,i]).filter(([m])=>m.type==='crew'||m.type==='campaign');
+const NETMIS=()=>MISSIONS.map((m,i)=>[m,i]).filter(([m])=>(m.type==='crew'||m.type==='campaign')&&!m.gx);
 function netRender(){const d=$('ovNet');if(!d||d.hidden)return;const L=NET.lobby,box=s=>`<div style="background:#0a1224;border:1px solid #3a5a8a;border-radius:14px;padding:22px;width:min(720px,94vw);max-height:90vh;overflow:auto">${s}</div>`;
   const btn=(id,t,c='#4fd8ff',extra='')=>`<button data-a="${id}" ${extra} style="cursor:pointer;background:#101a30;border:2px solid ${c};border-radius:9px;color:#e6f0ff;padding:10px 16px;font:700 13px Orbitron,sans-serif;margin:4px">${t}</button>`;
   if(!L&&!NET.room){d.innerHTML=box(`<div style="font:700 20px Orbitron;margin-bottom:6px">MULTIPLAYER</div><div style="font-size:14px;line-height:1.5;color:#cfe3ff">${NET.checked?'Multiplayer can\'t connect in this window.':'Connecting to multiplayer…'}</div>${NET.checked?`<div style="font-size:13px;line-height:1.6;color:#9aa6c0;margin-top:10px">To play together, every player must:<br>• be <b>signed in</b> to claude.ai,<br>• open the game from a <b>direct invite</b> (not the public link), and<br>• have <b>Editor</b> or <b>Contributor</b> access.<br>The game's owner adds people with the page's <b>Share</b> menu → invite by email.</div>`:''}<div style="margin-top:16px">${btn('retry','Try again','#4fd8ff')}${btn('close','Close','#7d8db0')}</div>`);return;}
@@ -3150,7 +3150,7 @@ function menuSrcAfterLaunch(){}
 function menuOpen(panel){state='menu';document.body.classList.add('inmenu');['ovTitle','ovShop','ovLoad','ovResult','ovDead','ovPause'].forEach(o=>show(o,false));if($('ovNet'))$('ovNet').hidden=true;$('ovMenu').hidden=false;menuPanel(panel||'main');cv.style.cursor='';}
 function menuPanel(p){const box=$('menuBox');const B=(a,t,sub,c)=>`<button class="mbtn" data-m="${a}" style="--c:${c}"><b>${t}</b><small>${sub}</small></button>`;
   if(p==='main')box.innerHTML=`<div class="mlogo">All Hands on Deck</div><div class="mtag">2350 · The Lantern launches from Tranquility Anchor.<br>When the alarm sounds, you do not ask whose job it is.</div>
-    ${B('sp','Single Player','Missions & campaign · the open galaxy is coming','#4fd8ff')}${B('mp','Multiplayer','Up to 4 players, one ship','#5cf0a0')}${B('pr','Practice','Quick flights for every seat','#ffd24a')}
+    ${B('sp','Single Player','The Sol system · explore, trade, fight','#4fd8ff')}${B('mp','Multiplayer','Up to 4 players, one ship','#5cf0a0')}${B('pr','Practice','Quick flights for every seat','#ffd24a')}
     <div class="mrow"><button class="mmini" data-m="set">⚙ Settings</button></div><div class="mcred">Created by Michael Beach using Claude Code</div>`;
   else if(p==='pr'){box.innerHTML=`<div class="mlogo" style="font-size:clamp(24px,4vw,34px)">Practice</div><div class="mtag">Jump straight in. Nothing here changes your progress.</div><div class="mprac">${PRACTICE_IDS.map(id=>{const i=MISSIONS.findIndex(m=>m.id===id);if(i<0)return'';const m=MISSIONS[i];const sub={flight:'Pilot',gunner:'Gunner',crew:'Crew · pick any seat',commander:'Commander',campaign:'Campaign'}[m.type]+(m.open?' · open world':'');return`<button class="mcard" data-p="${i}"><b>${esc(m.id)} · ${esc(m.name)}</b><small>${sub}</small></button>`;}).join('')}</div><div class="mrow"><button class="mmini" data-m="main">◂ Back</button></div>`;}
   else if(p==='set'){box.innerHTML=`<div class="mlogo" style="font-size:clamp(24px,4vw,34px)">Settings</div>
@@ -3196,6 +3196,460 @@ function menuScene(t){cam.x+=.35;cam.y+=.08;const cx=W*.34,cy=H*.55;
   if(Math.random()<.7){const ba=s.a+Math.PI;puff(cx+Math.cos(ba)*28,cy+Math.sin(ba)*28,Math.cos(ba)*220,Math.sin(ba)*220,.5,s.bst?'#8fe9ff':'#ffb060',2.5);}
   const st0=state;state='title';try{drawShip(t);}catch(e){}state=st0;Object.assign(s,keep);ctx.restore();
   ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);for(const p of parts){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.col;ctx.fillRect(p.x-p.size/2,p.y-p.size/2,p.size,p.size);}ctx.restore();ctx.globalAlpha=1;}
+/* ===================== STAGE 2: THE GALAXY (Sol system) ===================== */
+const GXKEY='ahod.galaxy.v1';
+// ---------- ships ----------
+const GXSHIPS={
+ lantern:{n:'Lantern',cls:'Wayfarer skiff',d:'The oldest ship in the yard. Slow, stubborn and beloved. "Your word is a lamp to my feet" is painted over the hatch.',cost:0,seats:2,slots:{W:1,D:1,E:1,U:0},cargo:14,spd:.9,turn:.9,hull:0,shield:0,size:1,col:'#cfe9ff',
+  art:[[22,0],[14,-7],[2,-9],[-10,-12],[-14,-8],[-12,0],[-14,8],[-10,12],[2,9],[14,7]]},
+ courier:{n:'St. Brendan',cls:'Courier interceptor',d:'A Viatores scout named for the navigator saint. Very fast, thin armor, two gun hardpoints.',cost:6000,seats:2,slots:{W:2,D:1,E:2,U:0},cargo:10,spd:1.3,turn:1.3,hull:-20,shield:0,size:.85,col:'#bff8ff',
+  art:[[28,0],[6,-4],[-4,-14],[-10,-14],[-6,-4],[-12,0],[-6,4],[-10,14],[-4,14],[6,4]]},
+ tally:{n:'Tallyman',cls:'Ledger League hauler',d:'A mining hauler from the Ledger League yards. Huge hold, built-in ore scoops, slow as a barge. Adds the Captain seat.',cost:9000,seats:3,slots:{W:1,D:2,E:1,U:3},cargo:40,spd:.75,turn:.7,hull:60,shield:0,size:1.3,col:'#ffd9a0',mine:2,
+  art:[[20,-5],[20,5],[10,11],[-14,13],[-18,7],[-18,-7],[-14,-13],[10,-11]]},
+ whisper:{n:'Whisper',cls:'Stealth scout (shadow tech)',d:'Built around a salvaged Fallen cloak. Comes with the cloak fitted for free. "That thing doesn\'t give, it only takes." (Father Mbeki)',cost:12000,seats:2,slots:{W:2,D:1,E:1,U:2},cargo:12,spd:1.15,turn:1.2,hull:-10,shield:0,size:.9,col:'#b9a0ff',freeCloak:true,
+  art:[[26,0],[0,-10],[-14,-18],[-8,-4],[-16,0],[-8,4],[-14,18],[0,10]]},
+ shepherd:{n:'Shepherd',cls:'Heavy gunship',d:'The convoy escort that is the backbone of the fleet. Tough, slow to turn, lots of guns. Adds the Captain seat.',cost:15000,seats:3,slots:{W:3,D:2,E:1,U:1},cargo:18,spd:.85,turn:.85,hull:80,shield:20,size:1.25,col:'#a9d8ff',
+  art:[[24,0],[12,-8],[0,-16],[-14,-16],[-12,-6],[-16,0],[-12,6],[-14,16],[0,16],[12,8]]},
+ steadfast:{n:'Steadfast',cls:'Frigate',d:'Commander Okafor\'s class of frigate. Big, slow and armored, with room for everything. Full crew of four: Pilot, Gunner, Captain and Engineer.',cost:30000,seats:4,slots:{W:4,D:3,E:2,U:2},cargo:30,spd:.7,turn:.65,hull:200,shield:60,size:1.6,col:'#d8e6ff',
+  art:[[30,0],[18,-8],[-2,-12],[-6,-20],[-18,-20],[-16,-8],[-22,0],[-16,8],[-18,20],[-6,20],[-2,12],[18,8]]}};
+for(const k in GXSHIPS){const S=GXSHIPS[k];HULLS['gx_'+k]={n:S.n,d:S.d,cost:0,spd:S.spd,turn:S.turn,hull:S.hull,shield:S.shield,size:S.size,w:9,s:9};}
+const SEATS_BY=n=>['captain','gunner','overseer','engineer'].slice(0,n);
+// ---------- modules: W weapon, D defense, E engine, U utility. o = origin ----------
+const GXMOD={
+ twin:{t:'W',n:'Twin-Linked Cannon',o:'Human',c:1200,d:'Turret fires two bolts side by side.'},
+ triad:{t:'W',n:'Triad Array',o:'Human',c:3000,d:'Turret fires three bolts in a spread.'},
+ ion:{t:'W',n:'Ion Cannon',o:'Human + Light',c:1800,gear:'ion',d:'Turret mode. Disables without destroying: shreds shields, barely scratches hulls.'},
+ flak:{t:'W',n:'Flak Burst',o:'Human',c:1500,gear:'flak',d:'Turret mode. Short-range shotgun, great against raider packs.'},
+ rail:{t:'W',n:'Railgun',o:'Human (Mars-built)',c:2600,gear:'rail',d:'Turret mode. Charge, then a beam hits everything in a line. Slow reload.'},
+ mines:{t:'W',n:'Hunter Mines',o:'Fallen',c:900,gear:'mines',d:'Shadow tech. Drops mines that hunt nearby enemies. Cheap, but Fallen tech whispers in the static.'},
+ drones:{t:'W',n:'Drone Swarm',o:'Fallen',c:1400,gear:'drones',d:'Shadow tech. Three salvaged attack drones fly with you. Sometimes they glitch.'},
+ mrack:{t:'W',n:'Missile Rack',o:'Human',c:800,d:'+4 missile capacity. Restock missiles at any station.'},
+ bombrack:{t:'W',n:'Bomb Rack',o:'Human',c:700,d:'Carry 4 bombs. Press B to throw.'},
+ plate1:{t:'D',n:'Hull Plating Mk I',o:'Human',c:600,hp:30,d:'+30 hull.'},
+ plate2:{t:'D',n:'Hull Plating Mk II',o:'Human',c:1600,hp:70,d:'+70 hull.'},
+ lshield:{t:'D',n:'Light-Bending Shield',o:'Shining Ones',c:1600,sh:60,rg:12,d:'Shield 60. Protects without draining, but slow to recharge.'},
+ aegis:{t:'D',n:'Aegis of Light',o:'Shining Ones',c:3800,sh:120,rg:18,d:'Shield 120. "It lets the light through. Learn the difference." (Ithiel)'},
+ leech:{t:'D',n:'Leech Shield',o:'Fallen',c:1100,sh:80,rg:34,leech:1,d:'Shadow tech. Shield 80 that recharges fast, but it feeds on your hull while recharging.'},
+ thr1:{t:'E',n:'Thrusters Mk I',o:'Human',c:700,up:{engine:1},d:'+12% speed and thrust.'},
+ thr2:{t:'E',n:'Thrusters Mk II',o:'Human',c:1800,up:{engine:2},d:'+24% speed and thrust.'},
+ gyro:{t:'E',n:'Gyro Stabilizers',o:'Human',c:700,up:{handling:2},d:'Turn 30% faster.'},
+ boost:{t:'E',n:'Afterburner',o:'Human',c:900,up:{boost:2},d:'Stronger, longer boost.'},
+ side:{t:'E',n:'Side Thrusters',o:'Human',c:800,up:{side:2},d:'Q / E strafe left and right.'},
+ brake:{t:'E',n:'Inertial Brakes',o:'Human',c:500,up:{brakes:2},d:'Hold S to stop hard.'},
+ hyper:{t:'E',n:'Fold Drive',o:'Human (Dr. Sato)',c:4500,d:'Emergency hyperjump: hold J anywhere for 4 s to open the sector map. No jump point needed.'},
+ mlaser:{t:'U',n:'Mining Laser',o:'Human',c:1000,d:'Mine twice as fast, and auto-pops mines and small rocks.'},
+ cargo:{t:'U',n:'Cargo Pod',o:'Human',c:600,d:'+12 cargo space.'},
+ cloak:{t:'U',n:'Cloaking Device',o:'Fallen',c:2200,gear:'cloak',d:'Shadow tech. Press C to vanish for 4 s. Drains your shield while active.'},
+ tractor:{t:'U',n:'Tractor Beam',o:'Shining Ones',c:1400,gear:'tractor',d:'Press T to hold an enemy helpless. "Lifts, never crushes." Also pulls crates in from farther away.'},
+ scan:{t:'U',n:'Deep Scanner',o:'Human',c:800,d:'Shows wrecks, crates and ore on the minimap, and lets you interact from farther away.'}};
+const SLOTN={W:'Weapon',D:'Defense',E:'Engine',U:'Utility'};
+const ORIGCOL=o=>o.includes('Fallen')?'#b07cff':o.includes('Shining')||o.includes('Light')?'#ffe08a':'#9fd0ff';
+// ---------- cargo goods ----------
+const GOODS={iron:{n:'Iron ore',p:12},ice:{n:'Water ice',p:18},plat:{n:'Platinum ore',p:45},salvage:{n:'Salvage',p:30},relic:{n:'Fallen relic',p:140},
+ remnant:{n:'Remnant cache',p:220},pod:{n:'Courier pod',p:0,mission:1},datacore:{n:'Europa data core',p:0,mission:1},blackbox:{n:'Titan black box',p:0,mission:1},parcel:{n:'Sealed parcel',p:0,mission:1}};
+// ---------- the Sol system ----------
+const SOL=[
+ {id:'anchor',n:'Tranquility Anchor',body:'The Moon',mx:.30,my:.56,w:[6000,4200],rocks:28,ore:['iron'],oreN:8,wrecks:2,pir:.5,danger:0,
+  st:{n:'Tranquility Anchor',fac:'Viatores',x:3000,y:2100,ships:['courier'],mods:['twin','mrack','bombrack','plate1','lshield','thr1','gyro','boost','mlaser','cargo','scan'],buy:{remnant:1.5}},
+  jp:[[900,900],[5100,3300]],planet:{c:['#b8bcc8','#3a3e4a'],r:1300,x:-600,y:4600},lore:'Humanity\'s front door and home of the Flight Academy. Your home port.'},
+ {id:'mars',n:'Mars · Phobos Yards',body:'Mars',mx:.46,my:.34,w:[6400,4400],rocks:24,ore:['iron'],oreN:8,wrecks:2,pir:1,danger:1,
+  st:{n:'Phobos Yards',fac:'Concord',x:3400,y:2000,ships:['shepherd','steadfast'],mods:['triad','rail','flak','ion','plate2','aegis','thr2','side','brake','hyper','tractor','mrack']},
+  jp:[[700,3700],[5800,700]],planet:{c:['#e07a4a','#4a1a10'],r:1700,x:6900,y:5000},lore:'Seat of the Martian Directorate. The Phobos shipyards build the fleet\'s big ships.'},
+ {id:'ceres',n:'Ceres Belt',body:'Ceres',mx:.58,my:.70,w:[7000,4600],rocks:95,ore:['iron','plat'],oreN:30,wrecks:3,pir:2,danger:1,
+  st:{n:'Ceres Exchange',fac:'Ledger League',x:3500,y:2300,ships:['tally','whisper'],mods:['mines','drones','cloak','leech','cargo','mlaser','plate1','thr1','hyper'],buy:{iron:1.4,plat:1.4}},
+  jp:[[600,600],[6400,4000]],planet:{c:['#8a8478','#2a2620'],r:700,x:6600,y:300},lore:'A dense asteroid belt full of the metals Earth lost. The Ledger League buys ore here, no questions asked.'},
+ {id:'jupiter',n:'Jupiter · Europa Post',body:'Jupiter',mx:.72,my:.38,w:[6800,4600],rocks:40,ore:['ice'],oreN:20,wrecks:4,pir:2,danger:1,
+  st:{n:'Europa Listening Post',fac:'Viatores',x:3000,y:2600,ships:[],mods:['ion','scan','tractor','lshield','mrack','plate1'],buy:{salvage:1.3,relic:1.2,remnant:1.5}},
+  jp:[[6200,700],[800,3900]],planet:{c:['#e8c79a','#6a3a20'],r:2400,x:-900,y:-700},bands:true,lore:'A Viatores post on the ice moon. Its listening array picked up the Fallen signal aimed at Old Earth.'},
+ {id:'saturn',n:'Saturn · Titan Graveyard',body:'Saturn',mx:.86,my:.62,w:[7200,5000],rocks:55,ore:['ice','plat'],oreN:26,wrecks:8,pir:5,danger:3,
+  jp:[[600,2500]],planet:{c:['#ead6a0','#5a4420'],r:1900,x:7600,y:-600},ring:true,lore:'Titan Station went dark weeks ago. Red Drift raiders swarm the wreckage. Only one jump point, at the edge. Bring a Fold Drive or know your way out.'},
+ {id:'maw',n:'The Maw · Jacob Gate',body:'Micro black holes',mx:.94,my:.22,w:[6400,4400],rocks:22,ore:['plat'],oreN:8,wrecks:3,pir:1,danger:2,holes:[[2000,1500],[4300,1200],[3100,3100],[5200,3300]],
+  st:{n:'Gate Chapel',fac:'Viatores',x:900,y:3600,ships:[],mods:[],chapel:true},
+  jp:[[700,700]],gate:{x:5600,y:2200},lore:'A cluster of micro black holes used for pilot trials, guarding the Jacob Gate out of Sol. The gate is known, but locked.'}];
+const SOLI=id=>SOL.find(s=>s.id===id);
+const GALAXY=[
+ {n:'Sol',x:.48,y:.55,on:1,d:'Home. Mars, the Moon and the old Cradle.'},
+ {n:'Hollis',x:.62,y:.40,lock:'Through the Jacob Gate · arrives in Stage 3',d:'Where Admiral Kade held the gate open for six minutes. A colony in ruins.'},
+ {n:'Kessa',x:.78,y:.30,lock:'Locked',d:'Colony world under Red Drift blockade.'},{n:'Proxima Haven',x:.66,y:.62,lock:'Locked',d:'The first colony beyond Sol.'},
+ {n:'Barnard\'s Reach',x:.36,y:.34,lock:'Locked',d:'Frozen mining moons, Ledger League territory.'},{n:'Wolf Crossing',x:.26,y:.56,lock:'Locked',d:'A trading hub where every faction meets.'},
+ {n:'Lalande Drift',x:.30,y:.78,lock:'Locked',d:'Red Drift home waters. Mags Corrow\'s fleet hides here.'},{n:'Tau Ceti Fields',x:.52,y:.80,lock:'Locked',d:'Gas giants rich in fuel.'},
+ {n:'Epsilon Fold',x:.84,y:.56,lock:'Locked',d:'Space bends strangely here. The Shining Ones are often seen.'},{n:'Ross Hollow',x:.90,y:.80,lock:'Locked',d:'Outer colonies. The Hollow Choir sings here.'},
+ {n:'The Pale',x:.94,y:.16,lock:'???',d:'Fallen space. No ship has come back.'}];
+const GLINKS=[[0,1],[1,2],[1,3],[0,4],[0,5],[5,6],[0,7],[3,8],[8,9],[2,10],[3,7]];
+// ---------- story chain (unlocks the Jacob Gate) ----------
+const STORY=[
+ {id:'s1',at:'anchor',giver:'Cmdr. Okafor',title:'First Patrol',type:'bounty',sector:'ceres',n:3,reward:800,
+  text:'"Red Drift scouts are sniffing around the Ceres Belt. Knock down three raiders and come home. Don\'t scratch my ship."'},
+ {id:'s2',at:'anchor',giver:'Cmdr. Okafor',title:'Silence at Europa',type:'salvage',sector:'jupiter',item:'datacore',n:3,reward:1500,
+  text:'"The Europa array lost three data cores when a relay was hit. They\'re in the wrecks near Jupiter. Recover them and take them to the Europa Listening Post."',turnIn:'jupiter'},
+ {id:'s3',at:'jupiter',giver:'Europa Post',title:'Titan Went Dark',type:'salvage',sector:'saturn',item:'blackbox',n:1,reward:3000,
+  text:'"The data cores point to Titan Station. It went dark. Find its black box in the graveyard and get out alive. Bring it to Father Mbeki at the Gate Chapel."',turnIn:'maw'},
+ {id:'s4',at:'maw',giver:'Father Mbeki',title:'The Creed at the Gate',type:'story',reward:2000,
+  text:'"The black box holds the gate\'s last good key. Give me a minute with it. ...There. We believe in one God, the Father Almighty, maker of heaven and earth, of all things visible and invisible..."'}];
+// ---------- state ----------
+let gx=null,gxs=null,GXI=-1,gxPrevBest=0;
+function gxNew(){gx={v:1,cr:1500,ship:'lantern',owned:['lantern'],fit:{W:[],D:[],E:[],U:[]},inv:['plate1'],cargo:{},missiles:2,hull:null,at:'anchor',lastDock:'anchor',
+  missions:[],story:0,flags:{},offers:{},kills:0,seat:'captain',visits:{},met:{}};gxFitAuto();gxSave();}
+function gxLoad(){try{const s=JSON.parse(localStorage.getItem(GXKEY)||'null');if(s&&s.v===1){gx=s;return true;}}catch(_){}return false;}
+function gxSave(){if(gx)try{localStorage.setItem(GXKEY,JSON.stringify(gx));}catch(_){}}
+const SH=()=>GXSHIPS[gx.ship];
+function gxFitAuto(){const S=SH();for(const t in SLOTN){while(gx.fit[t].length>S.slots[t])gx.inv.push(gx.fit[t].pop());}
+  for(let i=gx.inv.length-1;i>=0;i--){const m=GXMOD[gx.inv[i]];if(m&&gx.fit[m.t].length<S.slots[m.t]){gx.fit[m.t].push(gx.inv[i]);gx.inv.splice(i,1);}}}
+const fitted=()=>[...gx.fit.W,...gx.fit.D,...gx.fit.E,...gx.fit.U,...(SH().freeCloak?['cloak']:[])];
+const hasMod=k=>fitted().includes(k);
+const cargoCap=()=>SH().cargo+12*fitted().filter(k=>k==='cargo').length;
+const cargoUsed=()=>Object.values(gx.cargo).reduce((a,b)=>a+b,0);
+const missileCap=()=>2+4*fitted().filter(k=>k==='mrack').length+(SH().seats>=4?4:0);
+function addCargo(k,n){const room=cargoCap()-cargoUsed(),q=Math.max(0,Math.min(n,room));if(q>0)gx.cargo[k]=(gx.cargo[k]||0)+q;return q;}
+// ---------- loadout for galaxy flights ----------
+const _loadout0=loadout;loadout=function(){if(!(M&&M.gx&&gx))return _loadout0();
+  const f=fitted(),up={};for(const k of f){const m=GXMOD[k];if(m&&m.up)for(const u in m.up)up[u]=Math.min(3,(up[u]||0)+m.up[u]);}
+  if(f.includes('mlaser'))up.laser=1;if(f.includes('triad'))up.triple=1;else if(f.includes('twin'))up.dual=1;if(f.includes('bombrack'))up.bombs=2;
+  const ru=profile.up,rl=profile.load;profile.up=up;profile.load={hull:'gx_'+gx.ship,w:f.filter(k=>GXMOD[k]&&GXMOD[k].gear&&GXMOD[k].t==='W').map(k=>GXMOD[k].gear),s:f.filter(k=>GXMOD[k]&&GXMOD[k].gear&&GXMOD[k].t==='U').map(k=>GXMOD[k].gear)};
+  let L;try{L=_loadout0();}finally{profile.up=ru;profile.load=rl;}
+  L.hull=100+SH().hull+f.reduce((a,k)=>a+((GXMOD[k]&&GXMOD[k].hp)||0),0);
+  const shs=f.map(k=>GXMOD[k]).filter(m=>m&&m.sh);L.shield=SH().shield+shs.reduce((a,m)=>a+m.sh,0);L.regen=shs.length?Math.max(...shs.map(m=>m.rg)):10;L.leech=shs.some(m=>m.leech);
+  return L;};
+// ---------- the galaxy flight "mission" ----------
+GXI=MISSIONS.length;
+MISSIONS.push({id:'GX',type:'crew',grp:'gx',gx:true,goal:'gx',name:'Sol',seed:1,par:99999,rocks:0,world:[6000,4200],start:[3000,2100,0],waves:[],missiles:2,
+  hz:[],good:[],starText:'',brief:'',objective(){return gxObjective();}});
+const _modeFor1=modeFor;modeFor=function(i){const m=MISSIONS[i];if(m&&m.gx)return'practice';if(menuSrc==='gxsim'&&m&&!m.gx)return'practice';return _modeFor1(i);};
+const _goalDone0=goalDone;goalDone=function(){if(M&&M.gx)return false;return _goalDone0();};
+// seats: small ships have no Captain/Engineer
+const gxSeats=()=>M&&M.gx&&gx?SH().seats:4;
+const _capUse0=capUse;capUse=function(i,who){if(M&&M.gx&&gxSeats()<3)return false;return _capUse0(i,who);};
+const _eng2Update0=eng2Update;eng2Update=function(dt){if(M&&M.gx&&gxSeats()<4)return;return _eng2Update0(dt);};
+// ---------- building a sector ----------
+function gxBuildSector(id,how){const S=SOLI(id),Mx=MISSIONS[GXI];gx.visits[id]=(gx.visits[id]||0)+1;
+  Object.assign(Mx,{name:S.n,seed:(id.length*7919+gx.visits[id]*104729)%99991+1,world:S.w,rocks:S.rocks,holes:S.holes||null,missiles:gx.missiles,shield:false,
+    keep:[...(S.st?[[S.st.x,S.st.y,520]]:[]),...S.jp.map(p=>[p[0],p[1],380]),...(S.gate?[[S.gate.x,S.gate.y,420]]:[])],mines:S.danger>=2?10:0,mineDmg:25});
+  const p=how==='dock'&&S.st?[S.st.x+260,S.st.y,0]:[S.jp[0][0],S.jp[0][1],Math.atan2(S.w[1]/2-S.jp[0][1],S.w[0]/2-S.jp[0][0])];Mx.start=p;
+  Mx.postX=function(){gxPost(S);};}
+function gxPost(S){const r=rng(M.seed+7);
+  gxs={S,id:S.id,st:S.st?{x:S.st.x,y:S.st.y,r:230,rot:0,cd:0,beam:null}:null,jp:S.jp.map(p=>({x:p[0],y:p[1],r:150})),gate:S.gate?{x:S.gate.x,y:S.gate.y,r:200}:null,
+    wrecks:[],crates:[],hold:0,holdK:null,spawnT:S.danger>=3?3:18,jT:0,nav:0,dockHint:0,fold:0,seen:{},lineT:0,storyBox:false};
+  // ore-bearing rocks
+  const pool=rocks.filter(o=>o.r>24).sort(()=>r()-.5);for(let i=0;i<Math.min(S.oreN,pool.length);i++){pool[i].ore=S.ore[(r()*S.ore.length)|0];pool[i].oreN=2+(r()*4|0)+(pool[i].r>50?2:0);}
+  // wrecks (a few hold mission items)
+  const items=[];for(const m of gx.missions)if(m.type==='salvage'&&m.sector===S.id){const have=gx.cargo[m.item]||0;for(let i=have;i<m.n;i++)items.push(m.item);}
+  const nW=S.wrecks+items.length;let tries=0;
+  while(gxs.wrecks.length<nW&&tries++<400){const x=400+r()*(S.w[0]-800),y=400+r()*(S.w[1]-800);
+    if(gxs.st&&Math.hypot(x-gxs.st.x,y-gxs.st.y)<700)continue;if(gxs.jp.some(j=>Math.hypot(x-j.x,y-j.y)<600))continue;if(rocks.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+90))continue;if(holes.some(h=>Math.hypot(h.x-x,h.y-y)<h.pull))continue;
+    if(S.id==='saturn'&&items.length&&gxs.wrecks.length===0&&x<S.w[0]*.65)continue;
+    const it=items.length>gxs.wrecks.length?items[gxs.wrecks.length]:null;
+    gxs.wrecks.push({x,y,a:r()*TAU,sz:it==='blackbox'?2.2:.9+r()*.9,looted:false,item:it,bait:!it&&r()<.25,seed:r()*1000|0});}
+  ship.missiles=Math.min(gx.missiles,missileCap());
+  if(gx.hull!=null)ship.hull=Math.min(ship.hullMax,Math.max(1,gx.hull));
+  gxs.lineT=2;}
+// ---------- per-frame galaxy logic ----------
+const gxMissionFor=(type,sec)=>gx.missions.find(m=>m.type===type&&m.sector===sec&&!m.done);
+function gxTargets(){const t=[];if(gxs.st)t.push({x:gxs.st.x,y:gxs.st.y,l:gxs.S.st.n});gxs.jp.forEach((j,i)=>t.push({x:j.x,y:j.y,l:'Jump point'+(gxs.jp.length>1?' '+(i+1):'')}));
+  if(gxs.gate)t.push({x:gxs.gate.x,y:gxs.gate.y,l:'Jacob Gate'});
+  const w=gxs.wrecks.filter(w=>!w.looted).sort((a,b)=>dist(a,ship)-dist(b,ship))[0];if(w)t.push({x:w.x,y:w.y,l:w.item?'Mission wreck':'Nearest wreck'});
+  const o=rocks.filter(o=>o.ore).sort((a,b)=>dist(a,ship)-dist(b,ship))[0];if(o)t.push({x:o.x,y:o.y,l:'Nearest ore'});return t;}
+function gxUpdate(dt){if(!gxs||state!=='play')return;const s=ship,S=gxs.S,hold=keys.KeyR;
+  if(gxs.st)gxs.st.rot+=dt*.12;gxs.lineT-=dt;
+  if(gxs.lineT<0&&!gxs.said){gxs.said=1;const L={anchor:'Okafor: "Tranquility traffic, Lantern is clear. Fly safe."',saturn:'Crew: "Graveyard sensors are lit up. That\'s a lot of Red Drift."',maw:'Crew: "The Maw has eaten better ships than ours. Respect the gravity."',ceres:'Raider: "Ha! Viatores sent a bathtub with guns."'}[S.id];if(L)toast(L);}
+  // interaction range
+  const IR=hasMod('scan')?140:90;let near=null;
+  if(gxs.st&&dist(s,gxs.st)<gxs.st.r)near={k:'dock'};
+  if(!near)for(const w of gxs.wrecks)if(!w.looted&&dist(s,w)<IR+30*w.sz){near={k:'wreck',w};break;}
+  if(!near)for(const o of rocks)if(o.ore&&dist(s,o)<o.r+IR-20){near={k:'mine',o};break;}
+  gxs.near=near;
+  if(near&&hold){const key=near.k+(near.w?near.w.seed:near.o?rocks.indexOf(near.o):'');if(gxs.holdK!==key){gxs.holdK=key;gxs.hold=0;}
+    const need=near.k==='dock'?1:near.k==='wreck'?2.4:(hasMod('mlaser')?1:2)/(SH().mine||1);
+    if(near.k==='dock'&&Math.hypot(s.vx,s.vy)>200){if(gxs.dockHint<=0){toast('Slow down to dock',true);gxs.dockHint=2;}gxs.hold=0;}
+    else{gxs.hold+=dt;if(Math.random()<.5){const tg=near.w||near.o||gxs.st;puff(tg.x+(Math.random()-.5)*30,tg.y+(Math.random()-.5)*30,0,0,.4,near.k==='mine'?'#ff9a4a':'#8fe9ff',3);}
+      if(near.k==='mine'&&Math.random()<.2)sfx(300+Math.random()*200,.05,'sawtooth',.02);
+      if(gxs.hold>=need){gxs.hold=0;gxs.holdK=null;if(near.k==='dock'){gxDock(S.id);return;}if(near.k==='wreck')gxLoot(near.w);else gxMine(near.o);}}}
+  else{gxs.hold=0;gxs.holdK=null;}
+  gxs.dockHint-=dt;
+  // crates from kills
+  for(const c of gxs.crates){if(c.got)continue;c.t-=dt;const R=hasMod('tractor')?160:40;if(dist(c,s)<R){if(dist(c,s)>36){const a=Math.atan2(s.y-c.y,s.x-c.x);c.x+=Math.cos(a)*300*dt;c.y+=Math.sin(a)*300*dt;}else{c.got=true;const q=addCargo('salvage',1);if(q){toast('+1 salvage');sfx(880,.12,'triangle',.05,440);}else toast('Cargo hold full!',true);}}}
+  gxs.crates=gxs.crates.filter(c=>!c.got&&c.t>0);
+  // kills: bounty, drops, missions
+  for(const e of enemies)if(e.dead&&!e.gxc){e.gxc=1;gx.kills++;gx.cr+=60;const m=gxMissionFor('bounty',S.id);if(m){m.have=Math.min(m.n,(m.have||0)+1);if(m.have>=m.n)gxComplete(m);else toast(`${m.title}: ${m.have}/${m.n} raiders`);}
+    if(Math.random()<.4)gxs.crates.push({x:e.x,y:e.y,t:40,got:false});if(Math.random()<.25)toast(['Raider: "Drift take you, Viatores!"','+₡60 bounty from the Viatores','Duarte: "Scratch one!"'][Math.random()*3|0]);}
+  if(enemies.length>40)enemies=enemies.filter(e=>!e.dead);
+  // pirates
+  const alive=enemies.filter(e=>!e.dead).length,cap=Math.round(1+S.pir*1.4);gxs.spawnT-=dt;
+  if(gxs.spawnT<=0){gxs.spawnT=S.danger>=3?10+Math.random()*6:35+Math.random()*30-S.pir*4;const safe=gxs.st&&dist(s,gxs.st)<900;
+    if(alive<cap&&!safe&&S.pir>0){const n=Math.max(1,Math.min(cap-alive,Math.round(S.pir*.6+Math.random()*S.pir*.7)));const ang=Math.random()*TAU,strong=S.danger>=2;
+      for(let i=0;i<n;i++)enemies.push(mkEnemy(Object.assign({hp:strong?70:40,dmg:strong?10:7,rate:strong?1.1:1.35,shield:strong&&Math.random()<.5?40:0,ang},S.danger>=3&&i===0&&Math.random()<.4?{big:1.8,hp:240,shield:100,dmg:12,rate:1.6}:{})));
+      toast(n>1?`Red Drift raiders inbound: ${n} contacts`:'Red Drift scout inbound!',true);sfx(300,.6,'sawtooth',.05,-150);}}
+  // station guns protect the safe zone
+  if(gxs.st){const st=gxs.st;st.cd-=dt;if(st.beam)st.beam.t-=dt;if(st.cd<=0){st.cd=.45;let tg=null,bd=900;for(const e of enemies)if(e.on&&!e.dead){const d=dist(e,st);if(d<bd){bd=d;tg=e;}}if(tg){hitEnemy(tg,9);st.beam={x:tg.x,y:tg.y,t:.12};sfx(1400,.05,'square',.015);}}}
+  // shadow tech costs
+  if(s.cloakT>0)s.shield=Math.max(0,s.shield-25*dt);
+  if(LO.leech&&s.shield<s.shieldMax&&s.sinceHit>2&&s.hull>s.hullMax*.3)s.hull-=1.2*dt;
+  // jump points, the Jacob Gate, the Fold Drive
+  const inJ=gxs.jp.some(j=>dist(s,j)<j.r),J=keys.KeyJ;
+  if(J&&inJ){gxs.jT+=dt;if(gxs.jT>.05&&gxs.jT-dt<=.05){sfx(160,1.6,'sawtooth',.05,600);toast('Spooling the Fold: hold J');}if(gxs.jT>=1.6){gxs.jT=0;gxOpenMap('jump');return;}}
+  else if(J&&hasMod('hyper')){gxs.fold+=dt;if(gxs.fold>.05&&gxs.fold-dt<=.05){sfx(120,4,'sawtooth',.05,900);toast('Fold Drive charging: hold J for 4 seconds');}if(gxs.fold>=4){gxs.fold=0;gxOpenMap('fold');return;}}
+  else{if(gxs.jT>0||gxs.fold>0){gxs.jT=0;gxs.fold=0;}if(J&&!inJ&&!gxs.jwarn){gxs.jwarn=1;toast('Fly into a jump point (blue ring) and hold J. A Fold Drive lets you jump anywhere.',true);setTimeout(()=>gxs&&(gxs.jwarn=0),3000);}}
+  if(gxs.gate&&dist(s,gxs.gate)<gxs.gate.r&&!gxs.gwarn){gxs.gwarn=1;setTimeout(()=>gxs&&(gxs.gwarn=0),5000);
+    toast(gx.flags.gate?'The Jacob Gate hums, open and waiting. Hollis arrives in Stage 3.':'The Jacob Gate is locked. Someone at the Gate Chapel may know why.',!gx.flags.gate);}
+  gx.missiles=ship.missiles;gx.hull=ship.hull;}
+function gxObjective(){if(!gxs)return'';const m=gx.missions.find(m=>!m.done);const nav=gxTargets()[gxs.nav%Math.max(1,gxTargets().length)];
+  let t=`${gxs.S.n}${gxs.S.danger>=3?' · DANGER':''}`;if(m)t+=` · ${m.title}: `+(m.type==='bounty'?`${m.have||0}/${m.n} raiders in ${SOLI(m.sector).n}`:m.type==='salvage'?`${gx.cargo[m.item]||0}/${m.n} ${GOODS[m.item].n} (${SOLI(m.sector).n})`:m.type==='deliver'?`deliver to ${SOLI(m.to).st.n}`:m.type==='mining'?`${gx.cargo[m.item]||0}/${m.n} ${GOODS[m.item].n}`:'');
+  if(gxs.near){const k=gxs.near.k;t+=` · hold R to ${k==='dock'?'dock':k==='wreck'?'salvage':'mine'}${gxs.hold>0?` ${Math.round(gxs.hold/(k==='dock'?1:k==='wreck'?2.4:(hasMod('mlaser')?1:2)/(SH().mine||1))*100)}%`:''}`;}
+  if(gxs.fold>0)t+=` · FOLD ${Math.round(gxs.fold/4*100)}%`;if(gxs.jT>0)t+=` · JUMP ${Math.round(gxs.jT/1.6*100)}%`;
+  if(seat!=='captain'&&nav)t+=` · autopilot: ${nav.l} (N)`;return t;}
+function gxLoot(w){w.looted=true;sfx(660,.2,'triangle',.06,330);const got=[];
+  if(w.item){const q=addCargo(w.item,1);if(q){got.push(GOODS[w.item].n);const m=gxMissionFor('salvage',gxs.id);if(m&&(gx.cargo[m.item]||0)>=m.n)toast(`${m.title}: all items recovered! Take them to ${SOLI(m.turnIn||m.at).st.n}`);}else{w.looted=false;toast('Cargo hold full! Sell or dump cargo to make room',true);return;}}
+  const sv=2+(Math.random()*3|0)+(gxs.S.danger>=3?2:0),q=addCargo('salvage',sv);if(q)got.push(q+' salvage');
+  if(Math.random()<(gxs.S.danger>=3?.35:.15)&&addCargo('relic',1)){got.push('a Fallen relic');if(Math.random()<.5)toast('Fallen whisper: "You wear our gifts so well. Keep them close."');}
+  if(Math.random()<.1&&addCargo('remnant',1)){got.push('a Remnant cache');setTimeout(()=>toast('Ithiel: "Someone gave their life to keep this. Handle it gently."'),1600);}
+  const c=40+(Math.random()*160|0)*(1+gxs.S.danger*.5);gx.cr+=Math.round(c);got.push('₡'+Math.round(c));
+  if(Math.random()<.09){const ks=Object.keys(GXMOD).filter(k=>GXMOD[k].c<=1800),k=ks[Math.random()*ks.length|0];gx.inv.push(k);got.push('a '+GXMOD[k].n+' module');}
+  toast('Salvaged: '+got.join(', '));boom(w.x,w.y,14,'#8fe9ff');
+  if(w.bait){setTimeout(()=>{if(!gxs||state!=='play')return;toast('It was bait! Red Drift ambush!',true);for(let i=0;i<2+gxs.S.danger;i++)enemies.push(mkEnemy({hp:45,dmg:8,rate:1.3,c:{x:w.x,y:w.y}}));},700);}
+  gxSave();}
+function gxMine(o){const n=o.oreN||2,q=addCargo(o.ore,n);if(!q){toast('Cargo hold full!',true);return;}const i=rocks.indexOf(o);if(i>=0)rocks.splice(i,1);
+  boom(o.x,o.y,Math.min(40,o.r),'#c8b090');toast(`+${q} ${GOODS[o.ore].n}${q<n?' (hold full)':''}`);sfx(500,.2,'triangle',.06,250);
+  const m=gx.missions.find(m=>m.type==='mining'&&!m.done&&m.item===o.ore);if(m&&(gx.cargo[o.ore]||0)>=m.n)toast(`${m.title}: you have enough. Return to ${SOLI(m.at).st.n}`);gxSave();}
+function gxComplete(m){m.done=true;gx.cr+=m.reward;toast(`Mission complete: ${m.title} · +₡${m.reward}`);sfx(520,.2,'sine',.08);setTimeout(()=>sfx(780,.3,'sine',.07),120);
+  if(m.story)gx.story=Math.max(gx.story,STORY.findIndex(s=>s.id===m.id)+1);gx.missions=gx.missions.filter(x=>!x.done);gxSave();}
+// AI pilot in the galaxy: fly to the selected target, fight back when raiders close in
+const _pilot0=pilot;pilot=function(dt){if(!(M&&M.gx&&gxs))return _pilot0(dt);const s=ship;let tg=null,bd=650;for(const e of enemies)if(e.on&&!e.dead){const d=dist(e,s);if(d<bd){bd=d;tg=e;}}
+  const T=gxTargets(),nav=T[gxs.nav%Math.max(1,T.length)];let gxp,gyp,stop=false;
+  if(tg){const a=Math.atan2(s.y-tg.y,s.x-tg.x)+.9;gxp=tg.x+Math.cos(a)*320;gyp=tg.y+Math.sin(a)*320;}
+  else if(nav){gxp=nav.x;gyp=nav.y;stop=dist(s,nav)<140;}else{s.thr=false;return;}
+  const want=Math.atan2(gyp-s.y,gxp-s.x),df=angDiff(s.a,want),sp=Math.hypot(s.vx,s.vy),d=Math.hypot(gxp-s.x,gyp-s.y);
+  const U=!stop&&Math.abs(df)<.7&&(d>260||sp<120),D=stop&&sp>40;
+  physics(dt,U,D,df<-.08,df>.08,!!tg&&d>500,LO.S);};
+// ---------- drawing ----------
+function gxDraw(t){if(!gxs)return;const S=gxs.S;
+  if(S.planet){const P=S.planet;ctx.save();const g=ctx.createRadialGradient(P.x-P.r*.3,P.y-P.r*.3,P.r*.1,P.x,P.y,P.r);g.addColorStop(0,P.c[0]);g.addColorStop(1,P.c[1]);ctx.globalAlpha=.85;ctx.fillStyle=g;ctx.beginPath();ctx.arc(P.x,P.y,P.r,0,TAU);ctx.fill();
+    if(P.bands){ctx.save();ctx.beginPath();ctx.arc(P.x,P.y,P.r,0,TAU);ctx.clip();ctx.globalAlpha=.15;ctx.fillStyle='#fff';for(let i=-6;i<=6;i++)ctx.fillRect(P.x-P.r,P.y+i*P.r*.14,P.r*2,P.r*.05);ctx.restore();}
+    if(P.ring){ctx.globalAlpha=.4;ctx.strokeStyle=P.c[0];ctx.lineWidth=P.r*.12;ctx.beginPath();ctx.ellipse(P.x,P.y,P.r*1.8,P.r*.45,-.3,0,TAU);ctx.stroke();}ctx.restore();}
+  // jump points
+  for(const j of gxs.jp){const pulse=.6+.4*Math.sin(t*3);ctx.save();ctx.strokeStyle=`rgba(79,216,255,${.5*pulse+.3})`;ctx.lineWidth=4;ctx.setLineDash([18,12]);ctx.lineDashOffset=-t*40;ctx.beginPath();ctx.arc(j.x,j.y,j.r,0,TAU);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='rgba(79,216,255,.08)';ctx.fill();ctx.fillStyle='#9fe8ff';ctx.font='700 22px Orbitron';ctx.textAlign='center';ctx.fillText('JUMP POINT',j.x,j.y-j.r-14);ctx.font='14px Inter';ctx.fillText('hold J',j.x,j.y+6);ctx.restore();}
+  // Jacob Gate
+  if(gxs.gate){const g=gxs.gate,open=gx.flags.gate;ctx.save();ctx.translate(g.x,g.y);ctx.strokeStyle=open?'#ffe08a':'#6a7a9a';ctx.lineWidth=18;ctx.beginPath();ctx.arc(0,0,190,0,TAU);ctx.stroke();
+    for(let i=0;i<8;i++){ctx.save();ctx.rotate(i/8*TAU+t*.1);ctx.fillStyle=open?'#fff3c0':'#8a96b0';ctx.fillRect(180,-10,40,20);ctx.restore();}
+    if(open){const gr=ctx.createRadialGradient(0,0,10,0,0,180);gr.addColorStop(0,'rgba(255,240,190,.7)');gr.addColorStop(1,'rgba(255,200,90,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,180,0,TAU);ctx.fill();}
+    else{ctx.strokeStyle='rgba(255,90,90,.6)';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-120,-120);ctx.lineTo(120,120);ctx.moveTo(120,-120);ctx.lineTo(-120,120);ctx.stroke();}
+    ctx.fillStyle=open?'#ffe08a':'#9aa6c0';ctx.font='700 26px Orbitron';ctx.textAlign='center';ctx.fillText(open?'JACOB GATE · OPEN':'JACOB GATE · LOCKED',0,-230);ctx.restore();}
+  // station
+  if(gxs.st){const st=gxs.st,F={Viatores:'#ffd24a',Concord:'#5cf0a0','Ledger League':'#ff9a3a'}[S.st.fac]||'#9fe8ff';ctx.save();ctx.translate(st.x,st.y);
+    ctx.strokeStyle='rgba(92,240,160,.25)';ctx.setLineDash([10,14]);ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,st.r,0,TAU);ctx.stroke();ctx.setLineDash([]);
+    ctx.rotate(st.rot);ctx.strokeStyle='#8aa4c8';ctx.lineWidth=16;ctx.beginPath();ctx.arc(0,0,130,0,TAU);ctx.stroke();ctx.strokeStyle='#cfe3ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,138,0,TAU);ctx.stroke();
+    for(let i=0;i<4;i++){ctx.save();ctx.rotate(i*Math.PI/2);ctx.fillStyle='#5a6e90';ctx.fillRect(20,-8,110,16);ctx.fillStyle=(Math.floor(t*2+i)%2)?F:'#fff';ctx.beginPath();ctx.arc(130,0,6,0,TAU);ctx.fill();ctx.restore();}
+    ctx.fillStyle='#3a4a68';ctx.beginPath();ctx.arc(0,0,44,0,TAU);ctx.fill();ctx.fillStyle=F;ctx.beginPath();ctx.arc(0,0,16,0,TAU);ctx.fill();ctx.restore();
+    ctx.fillStyle=F;ctx.font='700 24px Orbitron';ctx.textAlign='center';ctx.fillText(S.st.n.toUpperCase(),st.x,st.y-st.r-16);ctx.font='14px Inter';ctx.fillStyle='#cfe3ff';ctx.fillText(`${S.st.fac} station · slow down and hold R to dock`,st.x,st.y-st.r+6);
+    if(st.beam&&st.beam.t>0){ctx.strokeStyle='#8fffc8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(st.x,st.y);ctx.lineTo(st.beam.x,st.beam.y);ctx.stroke();}}
+  // wrecks
+  for(const w of gxs.wrecks){ctx.save();ctx.translate(w.x,w.y);ctx.rotate(w.a+t*.03);ctx.scale(w.sz*2,w.sz*2);ctx.globalAlpha=w.looted?.35:1;ctx.fillStyle='#3a4256';ctx.strokeStyle=w.item?'#ffd24a':'#7a88a6';ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(6,-8);ctx.lineTo(-4,-10);ctx.lineTo(-2,-3);ctx.lineTo(-12,-6);ctx.lineTo(-14,4);ctx.lineTo(-3,5);ctx.lineTo(-6,11);ctx.lineTo(8,7);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.strokeStyle='#1a2030';ctx.beginPath();ctx.moveTo(2,-6);ctx.lineTo(-1,3);ctx.lineTo(4,6);ctx.stroke();ctx.restore();
+    if(!w.looted){ctx.fillStyle=w.item?'#ffd24a':'#9fb6da';ctx.font='600 13px Inter';ctx.textAlign='center';ctx.fillText(w.item?'★ '+GOODS[w.item].n.toUpperCase():'WRECK',w.x,w.y-30*w.sz-8);
+      if(Math.floor(t*3)%2&&!w.item){ctx.fillStyle='#ff6a4a';ctx.fillRect(w.x+6,w.y-4,3,3);}}}
+  // ore glints
+  for(const o of rocks)if(o.ore){const c={iron:'#d8a070',ice:'#a8e8ff',plat:'#f0f0ff'}[o.ore];ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.rot);ctx.fillStyle=c;for(let i=0;i<4;i++){const a=i*1.7,rr=o.r*.45;ctx.globalAlpha=.6+.4*Math.sin(t*4+i+o.r);ctx.beginPath();ctx.arc(Math.cos(a)*rr,Math.sin(a)*rr,Math.max(2,o.r*.09),0,TAU);ctx.fill();}ctx.restore();}
+  for(const c of gxs.crates){ctx.save();ctx.translate(c.x,c.y);ctx.rotate(t*2);ctx.fillStyle='#ffc24a';ctx.strokeStyle='#fff3cf';ctx.fillRect(-7,-7,14,14);ctx.strokeRect(-7,-7,14,14);ctx.restore();}
+  // interaction ring
+  if(gxs.near&&gxs.hold>0){const k=gxs.near.k,tg=gxs.near.w||gxs.near.o||gxs.st,need=k==='dock'?1:k==='wreck'?2.4:(hasMod('mlaser')?1:2)/(SH().mine||1);ctx.save();ctx.strokeStyle='#5cf0a0';ctx.lineWidth=5;ctx.beginPath();ctx.arc(tg.x,tg.y,(tg.r||40)+30,-Math.PI/2,-Math.PI/2+TAU*gxs.hold/need);ctx.stroke();
+    if(k==='mine'){ctx.strokeStyle='rgba(255,150,80,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ship.x,ship.y);ctx.lineTo(tg.x,tg.y);ctx.stroke();}ctx.restore();}
+  // fold charge
+  if(gxs.fold>0||gxs.jT>0){const p=gxs.fold>0?gxs.fold/4:gxs.jT/1.6;ctx.save();ctx.strokeStyle=`rgba(160,230,255,${.4+.6*p})`;ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(ship.x,ship.y,50+i*18+Math.sin(t*10+i)*4,0,TAU*p);ctx.stroke();}ctx.restore();}}
+function gxMini(k){if(!gxs)return;const sc=hasMod('scan');
+  if(gxs.st){mctx.fillStyle='#5cf0a0';mctx.fillRect(gxs.st.x*k-4,gxs.st.y*k-4,8,8);}
+  for(const j of gxs.jp){mctx.strokeStyle='#4fd8ff';mctx.lineWidth=2;mctx.beginPath();mctx.arc(j.x*k,j.y*k,5,0,TAU);mctx.stroke();}
+  if(gxs.gate){mctx.strokeStyle=gx.flags.gate?'#ffe08a':'#8a96b0';mctx.beginPath();mctx.arc(gxs.gate.x*k,gxs.gate.y*k,6,0,TAU);mctx.stroke();}
+  mctx.lineWidth=1;for(const w of gxs.wrecks)if(!w.looted&&(sc||w.item||dist(w,ship)<1400)){mctx.fillStyle=w.item?'#ffd24a':'#9fb6da';mctx.fillRect(w.x*k-2,w.y*k-2,4,4);}
+  if(sc)for(const o of rocks)if(o.ore){mctx.fillStyle='#ffb070';mctx.fillRect(o.x*k-1.5,o.y*k-1.5,3,3);}
+  const T=gxTargets(),nv=T[gxs.nav%Math.max(1,T.length)];if(nv&&seat!=='captain'){mctx.strokeStyle='#fff';mctx.setLineDash([2,2]);mctx.beginPath();mctx.moveTo(ship.x*k,ship.y*k);mctx.lineTo(nv.x*k,nv.y*k);mctx.stroke();mctx.setLineDash([]);}}
+// hooks into the main game
+const _hud1=hud;hud=function(){_hud1();if(M&&M.gx&&gx){$('mname').textContent=`${SH().n} · ${M.name}`;$('timer').textContent=gx.missions.length?`${gx.missions.length} active mission${gx.missions.length>1?'s':''} · M for map`:'M for map';$('scrap').textContent=`₡ ${gx.cr.toLocaleString()}`;$('starsHud').textContent=`Cargo ${cargoUsed()}/${cargoCap()}`;}};
+const _update1=update;update=function(dt){_update1(dt);if(M&&M.gx&&state==='play')gxUpdate(dt);};
+const _die1=die;die=function(why){if(!(M&&M.gx))return _die1(why);if(state!=='play')return;state='dead';ship.hull=0;boom(ship.x,ship.y,90,'#ff9a4a');sfx(90,1.2,'sawtooth',.12,-60);
+  setTimeout(()=>{const lost=cargoUsed();gx.cargo={};gx.hull=null;gx.missiles=Math.min(gx.missiles,missileCap());gx.at=gx.lastDock;gxSave();
+    gxModal('Ship lost',`Okafor: "Nobody gets left behind. Pull them out and try again."<br><br>A Viatores tug hauled your crew and hull back to <b>${esc(SOLI(gx.lastDock).st.n)}</b>. ${lost?`Your cargo (${lost}) is gone.`:''} Credits and modules are safe.`,'Back to the station',()=>gxDock(gx.lastDock,true));},1400);};
+const _finish1=finish;finish=function(){if(M&&M.gx){if(gxs&&gxs.dest){const d=gxs.dest;gxEnter(d,'jump');}return;}_finish1();};
+const _toHangar1=toHangar;toHangar=function(){if(M&&M.gx){['ovPause','ovResult','ovDead'].forEach(o=>show(o,false));if(gxs){gx.missiles=ship.missiles;gx.hull=ship.hull;}gx.at=gx.lastDock;gxSave();menuSrc='sp';menuOpen('sp');return;}
+  if(menuSrc==='gxsim'){['ovPause','ovResult','ovDead'].forEach(o=>show(o,false));forcePractice=false;const now=totalStars(),gain=Math.max(0,now-gxPrevBest);if(gain){gx.cr+=gain*150;toast(`Sim Hangar: +${gain} star${gain>1?'s':''} · +₡${gain*150}`);}menuSrc='gx';gxSave();gxDock(gx.at,true,'sim');return;}
+  _toHangar1();};
+// ---------- entering / leaving sectors ----------
+function gxEnter(id,how){audInit();gx.at=id;gxBuildSector(id,how);sel=GXI;mode='practice';setup(GXI);
+  ['ovTitle','ovResult','ovDead','ovPause','ovLoad','ovMenu','ovGx','ovMap'].forEach(o=>{const e=$(o);if(e)e.hidden=true;});
+  const allowed=SEATS_BY(SH().seats);let st=allowed.includes(gx.seat)?gx.seat:'captain';crew.home=st;seat=st;seatTo(st);state='play';$('hint').hidden=false;$('hint').textContent='W thrust · A/D turn · hold R: dock, salvage, mine · hold J in a jump point · M map · N autopilot target · Esc pause';mouse.down=false;
+  warpInT=1.1;SND.warpIn();document.body.classList.remove('inmenu');toast(`${SOLI(id).n}${how==='jump'?' · Fold complete':''} · you are the ${SEATN[st]}`);gxSave();}
+// ---------- UI: shared styles ----------
+(function gxStyle(){const st=document.createElement('style');st.textContent=`
+.gxo{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;background:rgba(3,6,14,.9);font-family:Inter,sans-serif;color:#e6f0ff}.gxo[hidden]{display:none!important}
+.gxc{width:min(1100px,96vw);height:min(720px,94vh);background:#08101f;border:1px solid #2c4470;border-radius:16px;display:grid;grid-template-columns:340px 1fr;overflow:hidden}
+.gxl{background:linear-gradient(180deg,#0b1830,#060c18);border-right:1px solid #22385e;padding:18px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.gxr{padding:16px 20px;display:flex;flex-direction:column;min-height:0}
+.gxh{font:900 22px Orbitron;letter-spacing:.5px}.gxsub{color:#9fb6da;font-size:13px}
+.gxtabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.gxtabs button,.gxb{all:unset;cursor:pointer;padding:8px 12px;border:1px solid #3a5a8a;border-radius:8px;font:600 13px Inter;background:#0d1830;color:#cfe3ff}
+.gxtabs button.on{border-color:#4fd8ff;background:#123058;color:#fff}.gxb:hover,.gxtabs button:hover{border-color:#4fd8ff}.gxb.pri{border:2px solid #5cf0a0;color:#fff;font:700 15px Orbitron;padding:10px 16px}.gxb.warn{border-color:#ff8a8a}.gxb[disabled]{opacity:.4;pointer-events:none}
+.gxbody{flex:1;overflow:auto;min-height:0;padding-right:4px}
+.gxcard{border:1px solid #2a4068;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#0b1528}.gxcard h4{margin:0 0 4px;font:700 14px Orbitron}.gxcard p{margin:3px 0;font-size:13px;color:#b8c8e6}
+.gxrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gxk{font-size:12px;color:#9fb6da}.gxtag{font-size:11px;padding:1px 6px;border-radius:999px;border:1px solid}
+.gxslot{display:inline-flex;align-items:center;gap:6px;min-width:150px;padding:7px 9px;border:1px dashed #3a5a8a;border-radius:8px;margin:3px;font-size:12px;cursor:pointer}.gxslot.full{border-style:solid;border-color:#4fd8ff;background:#0f2242}
+.gxstat{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px}.gxstat b{color:#fff}
+.gxcr{font:700 18px Orbitron;color:#ffd24a}
+#gxModal{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.7)}#gxModal>div{max-width:520px;background:#0a1224;border:1px solid #3a5a8a;border-radius:14px;padding:22px;font-family:Inter;color:#e6f0ff;line-height:1.5}
+@media(max-width:820px){.gxc{grid-template-columns:1fr;height:auto;max-height:94vh;overflow:auto}.gxl{border-right:0}}`;document.head.appendChild(st);
+  for(const id of['ovGx','ovMap']){const d=document.createElement('div');d.id=id;d.className='gxo';d.hidden=true;document.body.appendChild(d);}})();
+function gxModal(title,html,btn,fn,btn2,fn2){const d=document.createElement('div');d.id='gxModal';d.innerHTML=`<div><div class="gxh" style="margin-bottom:8px">${esc(title)}</div><div style="font-size:14px">${html}</div><div class="gxrow" style="margin-top:16px"><button class="gxb pri" data-x="1">${esc(btn)}</button>${btn2?`<button class="gxb" data-x="2">${esc(btn2)}</button>`:''}</div></div>`;
+  document.body.appendChild(d);d.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;d.remove();SND.ui();(b.dataset.x==='1'?fn:fn2)&&(b.dataset.x==='1'?fn:fn2)();});}
+// ---------- ship art ----------
+function shipPathOn(c,k){const A=(GXSHIPS[k]||GXSHIPS.lantern).art;c.moveTo(A[0][0],A[0][1]);for(let i=1;i<A.length;i++)c.lineTo(A[i][0],A[i][1]);c.closePath();}
+function drawShipArt(c,k,x,y,sc,a,t,thr){const S=GXSHIPS[k];c.save();c.translate(x,y);c.rotate(a);c.scale(sc*S.size,sc*S.size);
+  const L=26+Math.sin(t*20)*3;const g=c.createLinearGradient(-12,0,-12-L,0);g.addColorStop(0,'#e8fbff');g.addColorStop(.4,'#ffae5a');g.addColorStop(1,'rgba(0,0,0,0)');if(thr){c.fillStyle=g;c.beginPath();c.moveTo(-12,-5);c.lineTo(-14-L,0);c.lineTo(-12,5);c.closePath();c.fill();}
+  c.shadowColor='#4fd8ff';c.shadowBlur=14;const b=c.createLinearGradient(0,-16,0,16);b.addColorStop(0,S.col);b.addColorStop(.5,'#6f93c4');b.addColorStop(1,'#22385e');c.fillStyle=b;c.strokeStyle='#e6f6ff';c.lineWidth=1.2/sc;c.beginPath();shipPathOn(c,k);c.fill();c.stroke();
+  c.shadowBlur=0;c.fillStyle='#0b1f3d';c.beginPath();c.ellipse(8,0,6,3,0,0,TAU);c.fill();c.fillStyle='#4fd8ff';c.beginPath();c.arc(0,0,3,0,TAU);c.fill();c.restore();}
+// ---------- station screen ----------
+let gxTab='missions',gxShipCv=null,gxShipRAF=0,gxDockCtx=null;
+function gxDock(id,quiet,tab){const S=SOLI(id);if(!S||!S.st){gxEnter(id,'jump');return;}
+  if(gxs&&!quiet){gx.missiles=ship.missiles;gx.hull=ship.hull;}
+  gx.at=id;gx.lastDock=id;state='docked';document.body.classList.add('inmenu');gxs=null;
+  ['ovTitle','ovResult','ovDead','ovPause','ovLoad','ovMenu','ovMap'].forEach(o=>{const e=$(o);if(e)e.hidden=true;});
+  // turn-ins on docking
+  for(const m of gx.missions.slice()){if(m.done)continue;
+    if(m.type==='salvage'&&(m.turnIn||m.at)===id&&(gx.cargo[m.item]||0)>=m.n){gx.cargo[m.item]-=m.n;if(!gx.cargo[m.item])delete gx.cargo[m.item];gxComplete(m);}
+    else if(m.type==='deliver'&&m.to===id&&(gx.cargo.parcel||0)>0){gx.cargo.parcel--;if(!gx.cargo.parcel)delete gx.cargo.parcel;gxComplete(m);}
+    else if(m.type==='mining'&&m.at===id&&(gx.cargo[m.item]||0)>=m.n){gx.cargo[m.item]-=m.n;if(!gx.cargo[m.item])delete gx.cargo[m.item];gxComplete(m);}}
+  if(!gx.offers[id]||gx.offers[id].t<(gx.visits[id]||0)||!gx.offers[id].list.length)gx.offers[id]={t:(gx.visits[id]||0)+1,list:gxGenOffers(id)};
+  gxTab=tab||'missions';$('ovGx').hidden=false;gxRenderDock();gxSave();
+  if(id==='anchor'&&!gx.met.okafor){gx.met.okafor=1;gxSave();gxModal('Tranquility Anchor · 2350','Commander Hanna Okafor meets you on the flight deck.<br><br><i>"The Viatores are stretched thin, so the Academy is graduating you early. You get the oldest ship in the yard: the <b>Lantern</b>. Slow, stubborn, handles like a cargo crate. Bring her back in one piece."</i><br><br>Take a mission from the board, outfit your ship, then <b>Launch</b>. Out in space: hold <b>R</b> to dock, salvage wrecks and mine ore. Fly into a <b>jump point</b> and hold <b>J</b> to pick another sector.','Aye, Commander');}}
+function gxGenOffers(id){const out=[],S=SOLI(id);
+  const st=STORY[gx.story];if(st&&st.at===id&&!gx.missions.some(m=>m.id===st.id))out.push(Object.assign({story:1},st));
+  const others=SOL.filter(s=>s.id!==id),rnd=a=>a[Math.random()*a.length|0];
+  for(let i=0;i<3;i++){const T=rnd(['bounty','bounty','salvage','deliver','mining']);const sec=rnd(others.concat([S]));const dg=sec.danger;
+    if(T==='bounty'&&sec.pir>0){const n=2+(Math.random()*3|0)+dg;out.push({id:'b'+Date.now()+i,type:'bounty',title:`Bounty: ${SOLI(sec.id).n}`,giver:S.st.fac,sector:sec.id,n,reward:200*n+dg*300,text:`Red Drift raiders are hitting traffic in ${sec.n}. Destroy ${n} of them. Paid on the spot.`});}
+    else if(T==='deliver'){const to=rnd(SOL.filter(s=>s.st&&s.id!==id));out.push({id:'d'+Date.now()+i,type:'deliver',title:`Courier run to ${to.st.n}`,giver:S.st.fac,to:to.id,n:1,reward:350+to.danger*250,text:`Carry a sealed parcel to ${to.st.n}. Takes 1 cargo space. Don't ask what's in it.`});}
+    else if(T==='mining'){const ore=rnd(['iron','ice','plat']);const n=ore==='plat'?6:10;out.push({id:'m'+Date.now()+i,type:'mining',title:`Contract: ${n} ${GOODS[ore].n}`,giver:S.st.fac,at:id,item:ore,n,reward:Math.round(n*GOODS[ore].p*2.2),text:`Bring ${n} ${GOODS[ore].n} back here. ${ore==='iron'?'Mars and the Moon have iron rocks.':ore==='ice'?'Jupiter and Saturn have ice.':'Ceres, Saturn and the Maw have platinum.'}`});}
+    else if(T==='salvage'&&sec.id!==id){const n=2;out.push({id:'s'+Date.now()+i,type:'salvage',title:`Recover courier pods in ${sec.n}`,giver:S.st.fac,sector:sec.id,item:'pod',n,turnIn:id,reward:500+dg*400,text:`A courier went down in ${sec.n}. Recover ${n} courier pods from the marked wrecks and bring them here.`});}}
+  return out.slice(0,4);}
+function gxRenderDock(){const id=gx.at,S=SOLI(id),St=S.st,sh=SH(),d=$('ovGx');const FC={Viatores:'#ffd24a',Concord:'#5cf0a0','Ledger League':'#ff9a3a'}[St.fac];
+  const tabs=[['missions','Missions'],['trade','Trade & repair'],['outfit','Outfitting'],...(St.ships.length?[['yard','Shipyard']]:[]),['sim','Sim Hangar'],['launch','Launch']];
+  const hullNow=gx.hull==null?'full':Math.round(gx.hull),L=gxPreview();
+  d.innerHTML=`<div class="gxc"><div class="gxl"><div class="gxh" style="color:${FC}">${esc(St.n)}</div><div class="gxsub">${esc(St.fac)} station · ${esc(S.n)}</div>
+    <canvas id="gxShip" width="300" height="200" style="width:100%;border-radius:10px;background:#040812;border:1px solid #1c2c4a"></canvas>
+    <div><div class="gxh" style="font-size:17px">${esc(sh.n)}</div><div class="gxsub">${esc(sh.cls)}</div></div>
+    <div class="gxstat"><span>Hull</span><b>${hullNow==='full'?L.hull:hullNow+' / '+L.hull}</b><span>Shield</span><b>${L.shield||'none'}</b><span>Speed</span><b>${Math.round(sh.spd*100)}%</b><span>Cargo</span><b>${cargoUsed()} / ${cargoCap()}</b><span>Missiles</span><b>${gx.missiles} / ${missileCap()}</b><span>Crew seats</span><b>${SEATS_BY(sh.seats).map(k=>SEATN[k][0]+SEATN[k].slice(1).toLowerCase()).join(', ')}</b>
+      <span>Slots</span><b>${Object.entries(sh.slots).filter(([,n])=>n).map(([t,n])=>n+' '+SLOTN[t]).join(' · ')}</b></div>
+    <div class="gxcr">₡ ${gx.cr.toLocaleString()}</div><div class="gxsub">Active missions: ${gx.missions.length||'none'}</div>
+    <div style="margin-top:auto" class="gxrow"><button class="gxb" data-g="map">☰ Sector map</button><button class="gxb" data-g="quit">Save & quit</button></div></div>
+    <div class="gxr"><div class="gxtabs">${tabs.map(([k,n])=>`<button data-tab="${k}" class="${gxTab===k?'on':''}">${n}</button>`).join('')}</div><div class="gxbody">${gxTabHtml()}</div></div></div>`;
+  gxShipCv=$('gxShip');cancelAnimationFrame(gxShipRAF);const t0=performance.now();
+  const loop=now=>{if($('ovGx').hidden||!gxShipCv||!gxShipCv.isConnected)return;const c=gxShipCv.getContext('2d'),t=(now-t0)/1000,w=gxShipCv.width,h=gxShipCv.height;c.fillStyle='#040812';c.fillRect(0,0,w,h);
+    for(let i=0;i<60;i++){c.fillStyle=`rgba(200,220,255,${(i*37%10)/12})`;c.fillRect((i*71+t*12)%w,(i*53)%h,1.5,1.5);}
+    c.strokeStyle='rgba(120,150,200,.25)';c.lineWidth=10;c.beginPath();c.arc(w*.85,h*1.2,h*.9,0,TAU);c.stroke();c.strokeStyle=FC;c.globalAlpha=.4;c.lineWidth=2;for(let i=0;i<6;i++){c.beginPath();c.moveTo(0,h-20-i*3);c.lineTo(w,h-20-i*3);c.stroke();}c.globalAlpha=1;
+    drawShipArt(c,gx.ship,w/2,h/2+Math.sin(t)*5,3.2,-.25+Math.sin(t*.5)*.08,t,true);gxShipRAF=requestAnimationFrame(loop);};gxShipRAF=requestAnimationFrame(loop);}
+function gxPreview(){const keepM=M;M=MISSIONS[GXI];let L;try{L=loadout();}finally{M=keepM;}return L;}
+function modCard(k,act,lbl,dis){const m=GXMOD[k];return`<div class="gxcard"><div class="gxrow" style="justify-content:space-between"><h4>${esc(m.n)}</h4><span class="gxtag" style="color:${ORIGCOL(m.o)};border-color:${ORIGCOL(m.o)}">${esc(m.o)}</span></div><p>${esc(m.d)}</p><div class="gxrow" style="justify-content:space-between"><span class="gxk">${SLOTN[m.t]} slot</span>${act?`<button class="gxb" data-g="${act}" data-k="${k}" ${dis?'disabled':''}>${lbl}</button>`:''}</div></div>`;}
+function gxTabHtml(){const id=gx.at,S=SOLI(id),St=S.st,sh=SH();
+  if(gxTab==='missions'){const offers=gx.offers[id].list;
+    let h=`<div class="gxsub" style="margin-bottom:8px">Up to 3 missions at a time. Bounties and kills pay instantly; deliveries pay when you dock at the destination.</div>`;
+    if(gx.missions.length)h+=`<div class="gxh" style="font-size:14px;margin:6px 0">Active</div>`+gx.missions.map(m=>`<div class="gxcard"><h4>${m.story?'★ ':''}${esc(m.title)}</h4><p>${esc(m.text)}</p><div class="gxrow" style="justify-content:space-between"><span class="gxk">${gxProgress(m)} · ₡${m.reward}</span>${m.story?'':`<button class="gxb warn" data-g="drop" data-k="${esc(m.id)}">Abandon</button>`}</div></div>`).join('');
+    h+=`<div class="gxh" style="font-size:14px;margin:10px 0 6px">Mission board</div>`+(offers.length?offers.map(m=>`<div class="gxcard" style="${m.story?'border-color:#ffd24a':''}"><h4>${m.story?'★ STORY · ':''}${esc(m.title)}</h4><p><b>${esc(m.giver)}:</b> ${esc(m.text)}</p><div class="gxrow" style="justify-content:space-between"><span class="gxk">Reward ₡${m.reward}${m.sector?` · ${esc(SOLI(m.sector).n)}${SOLI(m.sector).danger>=3?' (DANGER)':''}`:''}</span><button class="gxb" data-g="take" data-k="${esc(m.id)}" ${gx.missions.length>=3&&!m.story?'disabled':''}>${m.type==='story'?'Begin':'Accept'}</button></div></div>`).join(''):'<p class="gxsub">No more jobs here today. Check back after your next flight.</p>');
+    return h;}
+  if(gxTab==='trade'){const buy=St.buy||{},rows=Object.entries(gx.cargo).filter(([,n])=>n>0);const hull=gx.hull==null?null:gx.hull,L=gxPreview(),rep=hull==null?0:Math.ceil((L.hull-hull)*4),mis=missileCap()-gx.missiles;
+    let h=`<div class="gxh" style="font-size:14px;margin-bottom:6px">Your cargo (${cargoUsed()}/${cargoCap()})</div>`;
+    h+=rows.length?rows.map(([k,n])=>{const g=GOODS[k],p=Math.round(g.p*(buy[k]||1));return`<div class="gxcard gxrow" style="justify-content:space-between"><span>${esc(g.n)} × ${n}${buy[k]?` <span class="gxtag" style="color:#5cf0a0;border-color:#5cf0a0">+${Math.round((buy[k]-1)*100)}% here</span>`:''}</span>${g.mission?'<span class="gxk">mission item</span>':`<button class="gxb" data-g="sell" data-k="${k}">Sell for ₡${p*n}</button>`}</div>`;}).join('')+`<div class="gxrow"><button class="gxb pri" data-g="sellall">Sell all goods</button><button class="gxb warn" data-g="dump">Dump cargo</button></div>`:'<p class="gxsub">Your hold is empty. Mine ore and salvage wrecks to fill it.</p>';
+    h+=`<div class="gxh" style="font-size:14px;margin:14px 0 6px">Services</div><div class="gxcard gxrow" style="justify-content:space-between"><span>Hull repair ${hull==null?'(no damage)':`(${Math.round(hull)}/${L.hull})`}</span><button class="gxb" data-g="repair" ${rep<=0||gx.cr<rep?'disabled':''}>Repair · ₡${rep}</button></div>
+      <div class="gxcard gxrow" style="justify-content:space-between"><span>Missiles ${gx.missiles}/${missileCap()} (₡40 each)</span><button class="gxb" data-g="missiles" ${mis<=0||gx.cr<40?'disabled':''}>Restock · ₡${mis*40}</button></div>`;
+    if(St.chapel)h+=`<div class="gxcard"><h4>Gate Chapel</h4><p>Father Tomas Mbeki keeps a small chapel by the gate. "New parts, old ship. Like the rest of us."</p></div>`;return h;}
+  if(gxTab==='outfit'){let h=`<div class="gxsub" style="margin-bottom:8px">Click a fitted module to remove it, or a stored one to fit it. <span style="color:#ffe08a">Light tech</span> is safe but costly; <span style="color:#b07cff">Fallen shadow tech</span> is cheap and strong, with a drawback.</div>`;
+    for(const t in SLOTN){const n=sh.slots[t];if(!n)continue;h+=`<div class="gxk" style="margin-top:6px">${SLOTN[t]} slots</div>`;for(let i=0;i<n;i++){const k=gx.fit[t][i];h+=k?`<span class="gxslot full" data-g="unfit" data-k="${k}">${esc(GXMOD[k].n)} ✕</span>`:`<span class="gxslot">empty</span>`;}}
+    if(sh.freeCloak)h+=`<div class="gxk" style="margin-top:6px">Built in: Cloaking Device (C)</div>`;
+    h+=`<div class="gxh" style="font-size:14px;margin:12px 0 6px">In storage</div>`+(gx.inv.length?gx.inv.map((k,i)=>{const m=GXMOD[k],free=gx.fit[m.t].length<sh.slots[m.t];return`<div class="gxcard gxrow" style="justify-content:space-between"><span><b>${esc(m.n)}</b> <span class="gxk">${SLOTN[m.t]}</span></span><span class="gxrow"><button class="gxb" data-g="fit" data-i="${i}" ${free?'':'disabled'}>${free?'Fit':'No free '+SLOTN[m.t]+' slot'}</button><button class="gxb" data-g="sellmod" data-i="${i}">Sell ₡${Math.round(m.c/2)}</button></span></div>`;}).join(''):'<p class="gxsub">Nothing in storage.</p>');
+    if(St.mods.length)h+=`<div class="gxh" style="font-size:14px;margin:12px 0 6px">For sale here</div>`+St.mods.map(k=>modCard(k,'buymod',`Buy ₡${GXMOD[k].c.toLocaleString()}`,gx.cr<GXMOD[k].c)).join('');
+    else h+='<p class="gxsub">No outfitter at this station.</p>';return h;}
+  if(gxTab==='yard'){return`<div class="gxsub" style="margin-bottom:8px">Bigger ships carry more slots, cargo and crew seats. Your modules move to storage when you switch ships.</div>`+
+    [...new Set([...St.ships,...gx.owned])].map(k=>{const s=GXSHIPS[k],own=gx.owned.includes(k),cur=gx.ship===k;return`<div class="gxcard"><div class="gxrow" style="justify-content:space-between"><h4>${esc(s.n)} <span class="gxk">${esc(s.cls)}</span></h4><canvas data-art="${k}" width="120" height="60"></canvas></div><p>${esc(s.d)}</p>
+      <p class="gxk">${s.seats} seats (${SEATS_BY(s.seats).map(q=>SEATN[q]).join(', ')}) · slots ${Object.entries(s.slots).filter(([,n])=>n).map(([t,n])=>n+' '+SLOTN[t]).join(', ')} · cargo ${s.cargo} · speed ${Math.round(s.spd*100)}%</p>
+      <div class="gxrow" style="justify-content:flex-end">${cur?'<span class="gxtag" style="color:#5cf0a0;border-color:#5cf0a0">Flying</span>':own?`<button class="gxb" data-g="switch" data-k="${k}">Fly this ship</button>`:`<button class="gxb pri" data-g="buyship" data-k="${k}" ${gx.cr<s.cost?'disabled':''}>Buy ₡${s.cost.toLocaleString()}</button>`}</div></div>`;}).join('');}
+  if(gxTab==='sim'){const list=MISSIONS.map((m,i)=>[m,i]).filter(([m])=>!m.gx&&!PRACTICE_IDS.includes(m.id)&&m.type!=='engineer');
+    return`<div class="gxsub" style="margin-bottom:8px">Every station has a training simulator. Replay the Academy trials, challenges and the old campaign. Each new star earned here pays ₡150.</div>`+
+      list.map(([m,i])=>{const b=m.type==='campaign'?Math.max(profile.best[m.id+'-easy']||0,profile.best[m.id+'-medium']||0,profile.best[m.id+'-hard']||0):(profile.best[m.id]||0);return`<div class="gxcard gxrow" style="justify-content:space-between"><span><b>${esc(m.id)} · ${esc(m.name)}</b> <span class="gxk">${esc(ROLE[m.type]||'')}</span></span><span class="gxrow"><span style="color:#ffd24a">${stars(b)}</span><button class="gxb" data-g="sim" data-i="${i}">Run sim</button></span></div>`;}).join('');}
+  if(gxTab==='launch'){const seats=SEATS_BY(sh.seats);if(!seats.includes(gx.seat))gx.seat='captain';
+    const desc={captain:'Fly the ship. You only see a cone in front of you.',gunner:'Man the turret. AI pilot flies toward the target you pick with N.',overseer:'See everything. Powers on keys 1 to 7. AI flies.',engineer:'The console. Loader, breakers, hacking, Galactiga. Can cover any seat (Tab).'};
+    return`<div class="gxsub" style="margin-bottom:10px">Pick your seat for this flight. The AI crews the others. ${sh.seats<4?`The ${esc(sh.n)} has ${sh.seats} seats; bigger ships add the Captain and Engineer.`:''}</div>`+
+      seats.map(k=>`<div class="gxcard gxrow" style="justify-content:space-between;cursor:pointer;${gx.seat===k?'border-color:#5cf0a0;background:#0f2a22':''}" data-g="seat" data-k="${k}"><span><b>${SEATN[k]}</b><br><span class="gxk">${desc[k]}</span></span>${gx.seat===k?'<span style="color:#5cf0a0">✓</span>':''}</div>`).join('')+
+      `<div class="gxrow" style="margin-top:12px"><button class="gxb pri" data-g="undock">🚀 Launch as ${SEATN[gx.seat]}</button></div>`;}
+  return'';}
+function gxProgress(m){if(m.type==='bounty')return`${m.have||0}/${m.n} raiders in ${SOLI(m.sector).n}`;if(m.type==='salvage')return`${gx.cargo[m.item]||0}/${m.n} ${GOODS[m.item].n} · bring to ${SOLI(m.turnIn||m.at).st.n}`;
+  if(m.type==='deliver')return`Deliver to ${SOLI(m.to).st.n}`;if(m.type==='mining')return`${gx.cargo[m.item]||0}/${m.n} ${GOODS[m.item].n} · bring here`;return'';}
+$('ovGx').addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb){SND.ui();gxTab=tb.dataset.tab;gxRenderDock();return;}
+  const b=e.target.closest('[data-g]');if(!b||b.disabled)return;const g=b.dataset.g,k=b.dataset.k,i=+b.dataset.i;SND.ui();const sh=SH();
+  if(g==='take'){const o=gx.offers[gx.at].list.find(m=>m.id===k);if(!o)return;
+    if(o.type==='story'){gx.offers[gx.at].list=gx.offers[gx.at].list.filter(m=>m!==o);gx.story=Math.max(gx.story,STORY.findIndex(s=>s.id===o.id)+1);gx.cr+=o.reward;gx.flags.gate=1;gxSave();gxRenderDock();
+      gxModal('The Creed at the Gate',`Father Mbeki reads the Creed over the open channel while the gate's ring lights up, one segment at a time.<br><br><i>"...of all things visible and invisible."</i><br><br><b>The Jacob Gate is open.</b> +₡${o.reward}<br><br>Hollis, the next system, arrives in <b>Stage 3</b>. Until then, Sol is yours to explore.`,'Amen');return;}
+    if(o.type==='deliver'&&!addCargo('parcel',1)){toast('No cargo space for the parcel',true);return;}
+    gx.missions.push(Object.assign({},o,{have:0}));gx.offers[gx.at].list=gx.offers[gx.at].list.filter(m=>m!==o);gxSave();gxRenderDock();return;}
+  if(g==='drop'){const m=gx.missions.find(m=>m.id===k);if(m&&m.type==='deliver'&&gx.cargo.parcel){gx.cargo.parcel--;if(!gx.cargo.parcel)delete gx.cargo.parcel;}gx.missions=gx.missions.filter(m=>m.id!==k);gxSave();gxRenderDock();return;}
+  if(g==='sell'||g==='sellall'){const buy=SOLI(gx.at).st.buy||{};let tot=0;for(const [q,n] of Object.entries(gx.cargo)){if(g==='sell'&&q!==k)continue;if(GOODS[q].mission)continue;tot+=Math.round(GOODS[q].p*(buy[q]||1))*n;delete gx.cargo[q];}gx.cr+=tot;if(tot){toast(`Sold for ₡${tot}`);sfx(1200,.15,'triangle',.05,400);}gxSave();gxRenderDock();return;}
+  if(g==='dump'){for(const q in gx.cargo)if(!GOODS[q].mission)delete gx.cargo[q];gxSave();gxRenderDock();return;}
+  if(g==='repair'){const L=gxPreview(),rep=Math.ceil((L.hull-gx.hull)*4);if(gx.cr>=rep){gx.cr-=rep;gx.hull=null;}gxSave();gxRenderDock();return;}
+  if(g==='missiles'){const n=Math.min(missileCap()-gx.missiles,Math.floor(gx.cr/40));gx.cr-=n*40;gx.missiles+=n;gxSave();gxRenderDock();return;}
+  if(g==='buymod'){const m=GXMOD[k];if(gx.cr<m.c)return;gx.cr-=m.c;gx.inv.push(k);if(m.o.includes('Fallen'))toast('Father Mbeki: "Keep it short. That thing doesn\'t give, it only takes."');else toast(`Bought ${m.n}`);
+    const idx=gx.inv.length-1;if(gx.fit[m.t].length<sh.slots[m.t]){gx.fit[m.t].push(k);gx.inv.splice(idx,1);}gxSave();gxRenderDock();return;}
+  if(g==='fit'){const k2=gx.inv[i],m=GXMOD[k2];if(gx.fit[m.t].length<sh.slots[m.t]){gx.fit[m.t].push(k2);gx.inv.splice(i,1);}gx.missiles=Math.min(gx.missiles,missileCap());gx.hull=null;gxSave();gxRenderDock();return;}
+  if(g==='unfit'){const m=GXMOD[k],j=gx.fit[m.t].indexOf(k);if(j>=0){gx.fit[m.t].splice(j,1);gx.inv.push(k);}gx.missiles=Math.min(gx.missiles,missileCap());if(cargoUsed()>cargoCap())toast('Careful: your cargo is over capacity until you sell some',true);gx.hull=null;gxSave();gxRenderDock();return;}
+  if(g==='sellmod'){const k2=gx.inv[i];gx.cr+=Math.round(GXMOD[k2].c/2);gx.inv.splice(i,1);gxSave();gxRenderDock();return;}
+  if(g==='buyship'){const s=GXSHIPS[k];if(gx.cr<s.cost)return;gx.cr-=s.cost;gx.owned.push(k);g2switch(k);toast(`${s.n} is yours! Mbeki: "New parts, old ship. Like the rest of us."`);return;}
+  if(g==='switch'){g2switch(k);return;}
+  if(g==='sim'){gxPrevBest=totalStars();menuSrc='gxsim';forcePractice=true;$('ovGx').hidden=true;document.body.classList.remove('inmenu');sel=i;setup(i);if(MISSIONS[i].type==='commander'){launch(i);return;}diff='easy';launch(i);return;}
+  if(g==='seat'){gx.seat=k;gxRenderDock();return;}
+  if(g==='undock'){$('ovGx').hidden=true;SND.start();gxEnter(gx.at,'dock');return;}
+  if(g==='map'){gxOpenMap('view');return;}
+  if(g==='quit'){$('ovGx').hidden=true;gxSave();menuOpen('sp');return;}});
+function g2switch(k){for(const t in SLOTN){gx.inv.push(...gx.fit[t]);gx.fit[t]=[];}gx.ship=k;gx.hull=null;gxFitAuto();gx.missiles=Math.min(gx.missiles,missileCap());if(!SEATS_BY(SH().seats).includes(gx.seat))gx.seat='captain';gxSave();gxRenderDock();}
+// shipyard thumbnails
+new MutationObserver(()=>{for(const c of document.querySelectorAll('#ovGx canvas[data-art]')){if(c.dataset.drawn)continue;c.dataset.drawn=1;const x=c.getContext('2d');drawShipArt(x,c.dataset.art,60,30,1.1,0,0,false);}}).observe(document.body,{childList:true,subtree:true});
+// ---------- system map + galaxy map ----------
+let gxMapMode='view',gxMapSel=null,gxMapView='sys';
+function gxOpenMap(mode){gxMapMode=mode;gxMapSel=null;gxMapView='sys';if(state==='play'){state='gxmap';}$('ovMap').hidden=false;gxRenderMap();}
+function gxRenderMap(){const d=$('ovMap'),canWarp=gxMapMode==='jump'||gxMapMode==='fold',cur=gx.at;
+  const nodes=SOL.map(s=>{const act=gx.missions.some(m=>m.sector===s.id||m.to===s.id||m.turnIn===s.id),dg=s.danger;return`<g data-s="${s.id}" style="cursor:pointer"><circle cx="${s.mx*1000}" cy="${s.my*560}" r="${s.id==='saturn'||s.id==='jupiter'?26:18}" fill="${{anchor:'#b8bcc8',mars:'#e07a4a',ceres:'#8a8478',jupiter:'#e8c79a',saturn:'#ead6a0',maw:'#1a1030'}[s.id]}" stroke="${gxMapSel===s.id?'#fff':dg>=3?'#ff5a5a':'#4fd8ff'}" stroke-width="${gxMapSel===s.id?4:2}"/>
+    ${s.id===cur?`<circle cx="${s.mx*1000}" cy="${s.my*560}" r="36" fill="none" stroke="#5cf0a0" stroke-dasharray="6 5"/>`:''}${act?`<text x="${s.mx*1000+22}" y="${s.my*560-20}" fill="#ffd24a" font-size="18">★</text>`:''}
+    <text x="${s.mx*1000}" y="${s.my*560+50}" fill="${dg>=3?'#ff8a8a':'#cfe3ff'}" font-size="15" text-anchor="middle" font-family="Orbitron">${esc(s.n.split(' · ')[0])}</text>${dg>=3?`<text x="${s.mx*1000}" y="${s.my*560+68}" fill="#ff5a5a" font-size="12" text-anchor="middle">DANGER</text>`:''}</g>`;}).join('');
+  const orbits=[180,330,470,620,780,900].map(r=>`<circle cx="-80" cy="300" r="${r}" fill="none" stroke="rgba(79,170,255,.12)"/>`).join('');
+  const sys=`<svg viewBox="0 0 1000 560" style="width:100%;height:100%"><defs><radialGradient id="sun"><stop offset="0" stop-color="#fff6c0"/><stop offset=".5" stop-color="#ffb347"/><stop offset="1" stop-color="rgba(255,120,40,0)"/></radialGradient></defs><circle cx="-80" cy="300" r="170" fill="url(#sun)"/>${orbits}
+    <text x="20" y="40" fill="#9fe8ff" font-family="Orbitron" font-size="22">SOL SYSTEM</text>${nodes}</svg>`;
+  const gal=`<svg viewBox="0 0 1000 560" style="width:100%;height:100%"><text x="20" y="40" fill="#9fe8ff" font-family="Orbitron" font-size="22">GALAXY MAP</text>${GLINKS.map(([a,b])=>`<line x1="${GALAXY[a].x*1000}" y1="${GALAXY[a].y*560}" x2="${GALAXY[b].x*1000}" y2="${GALAXY[b].y*560}" stroke="rgba(79,170,255,.25)" stroke-dasharray="${a===0&&b===1&&gx.flags.gate?'0':'6 6'}"/>`).join('')}
+    ${GALAXY.map((g,i)=>`<g data-gal="${i}" style="cursor:pointer"><circle cx="${g.x*1000}" cy="${g.y*560}" r="${g.on?14:9}" fill="${g.on?'#ffd24a':i===1&&gx.flags.gate?'#ffe08a':'#2a3a5a'}" stroke="${gxMapSel==='g'+i?'#fff':'#4fd8ff'}"/><text x="${g.x*1000}" y="${g.y*560+30}" fill="${g.on?'#fff':'#8a9ab8'}" font-size="14" text-anchor="middle" font-family="Orbitron">${esc(g.n)}</text>${g.on?'':`<text x="${g.x*1000}" y="${g.y*560+46}" fill="#6a7a98" font-size="11" text-anchor="middle">🔒</text>`}</g>`).join('')}</svg>`;
+  let info='';if(gxMapView==='sys'){const s=SOLI(gxMapSel||cur);info=`<div class="gxh" style="font-size:16px">${esc(s.n)}</div><p class="gxsub">${esc(s.lore)}</p><p class="gxk">${s.st?`Station: ${esc(s.st.n)} (${esc(s.st.fac)})`:'No station'} · Ore: ${s.ore.map(o=>GOODS[o].n).join(', ')} · Pirate threat: ${'●'.repeat(Math.ceil(s.pir))||'low'}</p>
+      ${canWarp?`<button class="gxb pri" data-m2="warp" ${gxMapSel&&gxMapSel!==cur?'':'disabled'}>Fold to ${gxMapSel&&gxMapSel!==cur?esc(SOLI(gxMapSel).n.split(' · ')[0]):'…'}</button>`:`<p class="gxk">${state==='docked'?'Launch, then fly into a jump point and hold J to travel.':'Fly into a jump point and hold J to travel here.'}</p>`}`;}
+  else{const gi=gxMapSel&&gxMapSel[0]==='g'?+gxMapSel.slice(1):0,g=GALAXY[gi];info=`<div class="gxh" style="font-size:16px">${esc(g.n)}</div><p class="gxsub">${esc(g.d)}</p><p class="gxk">${g.on?'You are here.':esc(i_lock(gi,g))}</p>`;}
+  d.innerHTML=`<div class="gxc" style="grid-template-columns:1fr 300px"><div style="padding:10px;min-height:0">${gxMapView==='sys'?sys:gal}</div><div class="gxl" style="border-left:1px solid #22385e;border-right:0">
+    <div class="gxtabs"><button data-m2="sys" class="${gxMapView==='sys'?'on':''}">System</button><button data-m2="gal" class="${gxMapView==='gal'?'on':''}">Galaxy</button></div>
+    <div class="gxsub">${canWarp?'Pick a sector and Fold there.':'Click a sector for details.'}</div>${info}<div style="margin-top:auto"><button class="gxb" data-m2="close">${canWarp?'Cancel jump':'Close map'}</button></div></div></div>`;}
+function i_lock(i,g){return i===1&&gx.flags.gate?'The Jacob Gate is open. Hollis arrives in Stage 3.':g.lock;}
+$('ovMap').addEventListener('click',e=>{const s=e.target.closest('[data-s]');if(s){gxMapSel=s.dataset.s;SND.hover();gxRenderMap();return;}const g=e.target.closest('[data-gal]');if(g){gxMapSel='g'+g.dataset.gal;gxRenderMap();return;}
+  const b=e.target.closest('[data-m2]');if(!b||b.disabled)return;SND.ui();const k=b.dataset.m2;
+  if(k==='sys'||k==='gal'){gxMapView=k;gxMapSel=null;gxRenderMap();return;}
+  if(k==='close'){$('ovMap').hidden=true;if(state==='gxmap')state='play';return;}
+  if(k==='warp'){$('ovMap').hidden=true;state='play';gxs.dest=gxMapSel;gx.missiles=ship.missiles;gx.hull=ship.hull;gxSave();startJump();}});
+addEventListener('keydown',e=>{if(!(M&&M.gx))return;if(e.code==='KeyM'&&!e.repeat){if(state==='play')gxOpenMap('view');else if(state==='gxmap'&&gxMapMode==='view'){$('ovMap').hidden=true;state='play';}}
+  if(e.code==='KeyN'&&!e.repeat&&state==='play'&&gxs){gxs.nav++;const T=gxTargets();const n=T[gxs.nav%Math.max(1,T.length)];if(n)toast(`Autopilot target: ${n.l}`);}});
+// ---------- main menu: Single Player = the galaxy ----------
+const _menuPanel1=menuPanel;menuPanel=function(p){if(p!=='sp'&&p!=='gxnew')return _menuPanel1(p);const box=$('menuBox');const has=gx||gxLoad();
+  if(p==='gxnew'){box.innerHTML=`<div class="mlogo" style="font-size:clamp(22px,3.6vw,30px)">Chapter 7: The Lantern</div><div class="mtag" style="line-height:1.55">The Viatores are stretched thin. Every veteran crew is on the front line, so the Flight Academy at Tranquility Anchor graduates its newest class early and hands them the oldest ship in the yard: the <b>Lantern</b>.<br><br>The crew paints the old verse above the hatch: <i>Your word is a lamp to my feet and a light to my path.</i> Then they launch.</div><button class="mbtn" data-m="gxstart" style="--c:#5cf0a0"><b>Begin</b><small>Start at Tranquility Anchor with ₡1,500</small></button><div class="mrow"><button class="mmini" data-m="sp">◂ Back</button></div>`;return;}
+  box.innerHTML=`<div class="mlogo" style="font-size:clamp(24px,4vw,34px)">Single Player</div><div class="mtag">The Sol system, 2350. Explore, trade, salvage and fight. Open the Jacob Gate.</div>
+    ${has&&gx?`<button class="mbtn" data-m="gxcont" style="--c:#4fd8ff"><b>Continue</b><small>${esc(GXSHIPS[gx.ship].n)} · ₡${gx.cr.toLocaleString()} · docked at ${esc(SOLI(gx.lastDock).st.n)}</small></button>`:''}
+    <button class="mbtn" data-m="${has?'gxnewc':'gxnew'}" style="--c:#5cf0a0"><b>New game</b><small>${has?'Starts over (your save is replaced)':'Begin at Tranquility Anchor'}</small></button>
+    <button class="mbtn" data-m="arch" style="--c:#9aa6c0"><b>Mission archive</b><small>The classic hangar: training run, campaign, upgrades</small></button><div class="mrow"><button class="mmini" data-m="main">◂ Back</button></div>`;};
+$('ovMenu').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const k=b.dataset.m;
+  if(k==='sp'){e.stopImmediatePropagation();SND.ui();menuSrc='sp';menuPanel('sp');}
+  else if(k==='arch'){e.stopImmediatePropagation();SND.ui();menuSrc='sp';forcePractice=false;$('ovMenu').hidden=true;state='title';setup(Math.min(runNext(),TRAIN_N-1));sel=MISSIONS.indexOf(M);renderHangar();show('ovTitle',true);}
+  else if(k==='gxnew'){e.stopImmediatePropagation();SND.ui();menuPanel('gxnew');}
+  else if(k==='gxnewc'){e.stopImmediatePropagation();SND.ui();if(b.dataset.arm){menuPanel('gxnew');}else{b.dataset.arm=1;b.querySelector('small').textContent='Click again to erase your save and start over';}}
+  else if(k==='gxstart'){e.stopImmediatePropagation();SND.start();gxNew();menuSrc='gx';$('ovMenu').hidden=true;gxDock('anchor',true);}
+  else if(k==='gxcont'){e.stopImmediatePropagation();SND.start();menuSrc='gx';$('ovMenu').hidden=true;gxDock(gx.lastDock,true);}},true);
+// stop the hangar main-menu button returning to galaxy confusion
+const _menuOpen1=menuOpen;menuOpen=function(p){if(gxShipRAF)cancelAnimationFrame(gxShipRAF);$('ovGx').hidden=true;$('ovMap').hidden=true;return _menuOpen1(p);};
+
+// seat picker / pause menu in the galaxy
+const _seatPick1=seatPick;seatPick=function(){_seatPick1();if(M&&M.gx&&gx){const ok=SEATS_BY(SH().seats);for(const b of document.querySelectorAll('#ovSeatPick [data-k]'))if(!ok.includes(b.dataset.k))b.remove();}};
+const _pause1=pause;pause=function(){_pause1();$('btnAbort').textContent=M&&M.gx?'Save & quit to menu':menuSrc==='gxsim'?'Back to the station':'Back to hangar';};
 /* ---------- loop ---------- */
 setup(sel);renderHangar();netInit();$('btnMulti').onclick=netOpen;menuOpen('main');
 let last=performance.now(),T=0;
@@ -3218,11 +3672,11 @@ function frame(now){
   toastT-=dt;if(toastT<=0)$('toast').style.opacity=0;
   shake*=Math.pow(.02,dt);
   ctx.setTransform(DPR,0,0,DPR,0,0);drawBg();
-  document.body.classList.toggle('inmenu',state==='menu');if(state==='menu'){menuScene(T);requestAnimationFrame(frame);return;}
+  document.body.classList.toggle('inmenu',state==='menu'||state==='docked');if(state==='menu'){menuScene(T);requestAnimationFrame(frame);return;}
   const z=cam.z,sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
   ctx.save();ctx.translate(W/2+sx,H/2+sy);ctx.scale(z,z);ctx.translate(-cam.x,-cam.y);
   if(M.type==='commander'&&C){drawGrid(z);drawRocks();cmdDraw(T);drawParts();drawFog();cmdDrawKnown(T);ctx.restore();cmdUI(T);cmdMini();hud();requestAnimationFrame(frame);return;}
-  drawGrid(z);drawPlanet(T);drawHoles(T);drawStation(T);drawChallenge(T);drawRoute(T);drawSalv(T);drawMines(T);drawRocks();drawTurrets(T);drawConvoyRoute(T);drawFleet();drawTorps(T);drawBolts();drawParts();drawEnemy();drawGear(T);if(crew)for(const d of crew.swarm){ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.a);ctx.fillStyle='#8ff3ff';ctx.shadowColor='#4fd8ff';ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-5,-5);ctx.lineTo(-3,0);ctx.lineTo(-5,5);ctx.closePath();ctx.fill();ctx.restore();}drawShip(T);drawExtras(T);drawEBombs(T);drawFog();ctx.restore();
+  drawGrid(z);drawPlanet(T);drawHoles(T);drawStation(T);if(M.gx)gxDraw(T);drawChallenge(T);drawRoute(T);drawSalv(T);drawMines(T);drawRocks();drawTurrets(T);drawConvoyRoute(T);drawFleet();drawTorps(T);drawBolts();drawParts();drawEnemy();drawGear(T);if(crew)for(const d of crew.swarm){ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.a);ctx.fillStyle='#8ff3ff';ctx.shadowColor='#4fd8ff';ctx.shadowBlur=8;ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-5,-5);ctx.lineTo(-3,0);ctx.lineTo(-5,5);ctx.closePath();ctx.fill();ctx.restore();}drawShip(T);drawExtras(T);drawEBombs(T);drawFog();ctx.restore();
   if(M.type==='crew')drawVision(T);if(!(M.type==='crew'&&seat==='engineer'))drawPointers(z);drawCrosshair(T);if(M.open)drawOpenHud(T);if(CH&&patrols.length&&CH.det>0){ctx.fillStyle=`rgba(255,40,30,${CH.det*.25})`;ctx.fillRect(0,0,W,H);}if(state==='jump')drawWarp();drawWarpIn();
   drawMini();hud();if(M.type==='engineer')drawDeck(T);
   requestAnimationFrame(frame);
